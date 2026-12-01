@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
-import ParticleField from "../../components/ParticleField";
+import LabNav from "../../components/LabNav";
 import {
   BatchJobPanel,
   CodeReviewForm,
@@ -39,6 +39,7 @@ import {
 } from "./shared";
 
 export default function MultiAgentDataFactoryProductPage() {
+  const [view, setView] = useState<"generate" | "sample" | "jobs" | "dataset">("generate");
   const [scenario, setScenario] = useState<ScenarioType>("code_review");
   const [scenarios, setScenarios] = useState<ScenarioDescriptor[]>([]);
   const [history, setHistory] = useState<ConversationRecord[]>([]);
@@ -592,124 +593,62 @@ export default function MultiAgentDataFactoryProductPage() {
     }
   }
 
+  const views = [
+    ["generate", "生成对话"],
+    ["sample", "审阅样本"],
+    ["jobs", "批量任务"],
+    ["dataset", "数据集"],
+  ] as const;
+
   return (
-    <main className="lab-product-theme min-h-screen overflow-hidden bg-[#05070b] text-zinc-100">
-      <ParticleField />
-      <div className="pointer-events-none fixed inset-0 z-0 opacity-40 [background-image:linear-gradient(rgba(103,232,249,0.12)_1px,transparent_1px),linear-gradient(90deg,rgba(103,232,249,0.12)_1px,transparent_1px)] [background-size:56px_56px]" />
-      <div className="pointer-events-none fixed inset-0 z-0 [background-image:radial-gradient(circle_at_30%_20%,rgba(34,211,238,0.16),transparent_32%),radial-gradient(circle_at_78%_12%,rgba(163,230,53,0.12),transparent_28%),linear-gradient(180deg,transparent,rgba(5,7,11,0.92))]" />
-      <div className="pointer-events-none fixed inset-x-0 top-0 z-40 h-1 bg-cyan-300" />
-
-      <header className="sticky top-0 z-30 border-b border-cyan-300/20 bg-[#05070b]/86 backdrop-blur">
-        <nav className="mx-auto flex max-w-7xl items-center justify-between px-5 py-4">
-          <Link href="/" className="text-sm font-semibold uppercase tracking-[0.22em]">
-            曾见云霞满天 AI Lab
-          </Link>
-          <div className="flex gap-5 text-xs font-medium uppercase tracking-[0.16em] text-zinc-400">
-            <Link href="/#projects">Projects</Link>
-            <Link href="/projects/multi-agent-data-factory">Detail</Link>
-            <a href="https://github.com/huaixu0909/multi-agent-data-factory" target="_blank">
-              GitHub
-            </a>
-          </div>
-        </nav>
-      </header>
-
-      <section className="relative z-10 mx-auto max-w-7xl px-5 py-8">
-        <div className="grid gap-5 border-b border-cyan-300/25 pb-7 lg:grid-cols-[1fr_auto] lg:items-end">
+    <main className="lab-surface lab-factory">
+      <LabNav active="factory" />
+      <div className="lab-width lab-workspace">
+        <header className="lab-workspace-head flex flex-wrap items-start justify-between gap-3">
           <div>
-            <p className="text-xs font-semibold uppercase tracking-[0.24em] text-cyan-200">
-              Synthetic Data Factory / Multi-Agent / Scenario Console
-            </p>
-            <h1 className="font-display mt-4 text-4xl font-black sm:text-6xl">
-              多场景数据生产控制台
-            </h1>
-            <p className="mt-4 max-w-3xl text-sm leading-7 text-zinc-300">
-              选择业务场景、套用模板、生成中文多 Agent 对话，并在同一工作台筛选、搜索、翻页和导出可沉淀的 JSONL 数据。
-            </p>
+            <h1>数据工厂</h1>
+            <p>从场景输入到可审阅的多角色对话。</p>
           </div>
-          <div className="rounded-2xl border border-cyan-300/25 bg-white/10 px-4 py-3 text-sm backdrop-blur">
-            <span className="text-zinc-400">API</span>
-            <span
-              className={`ml-3 font-black ${
-                apiOnline ? "text-lime-300" : apiOnline === false ? "text-red-300" : "text-zinc-400"
-              }`}
-            >
-              {apiOnline ? "ONLINE" : apiOnline === false ? "OFFLINE" : "CHECKING"}
+          <div className="flex flex-wrap items-center gap-2 text-sm">
+            <span className="lab-status" data-status={apiOnline === null ? "checking" : apiOnline ? "online" : "offline"}>
+              {apiOnline === null ? "检查连接" : apiOnline ? "API 在线" : "API 离线"}
             </span>
-            {conversation ? (
-              <div className="mt-2 text-xs font-bold uppercase tracking-[0.12em] text-zinc-400">
-                {formatGenerationMode(conversation.generation_mode)}
-                {conversation.llm_provider ? ` / ${conversation.llm_provider}` : ""}
-                {conversation.llm_model ? ` / ${conversation.llm_model}` : ""}
-                <br />
-                SCORE / {formatScoringMode(conversation.scoring_mode)}
-              </div>
-            ) : null}
+            <Link href="/projects/multi-agent-data-factory">项目详情</Link>
+            <a href="https://github.com/huaixu0909/multi-agent-data-factory">GitHub</a>
           </div>
+        </header>
+
+        <div className="lab-tab-list" aria-label="数据工厂视图">
+          {views.map(([id, label]) => (
+            <button key={id} type="button" aria-pressed={view === id} onClick={() => setView(id)}>{label}</button>
+          ))}
         </div>
 
-        <section className="mt-5 rounded-3xl border border-cyan-300/20 bg-white/[0.08] p-4 backdrop-blur">
-          <div className="grid gap-3 md:grid-cols-[1fr_auto] md:items-end">
-            <label className="text-xs font-black uppercase tracking-[0.18em] text-zinc-400">
-              Admin Mode
-              <input
-                type="password"
-                value={adminApiKey}
-                onChange={(event) => setAdminApiKey(event.target.value)}
-                placeholder="ADMIN_API_KEY"
-                className={inputClassName()}
-              />
-            </label>
-            <span
-              className={`rounded-full border px-3 py-2 text-xs font-black ${
-                isAdminMode
-                  ? "border-lime-300/50 bg-lime-300/10 text-lime-200"
-                  : "border-white/15 bg-black/25 text-zinc-500"
-              }`}
-            >
-              {isAdminMode ? "ADMIN ENABLED" : "READ ONLY"}
-            </span>
-          </div>
-          <p className="mt-2 text-xs leading-5 text-zinc-500">
-            单次生成对普通访客开放并按 IP 限流；批量任务、删除数据和数据集版本管理需要管理员密钥。
-          </p>
-        </section>
+        <details className="lab-disclosure">
+          <summary>管理员设置{isAdminMode ? " · 已输入密钥" : ""}</summary>
+          <label className="mt-2 block max-w-md">管理员密钥
+            <input type="password" autoComplete="off" value={adminApiKey} onChange={(event) => setAdminApiKey(event.target.value)} placeholder="ADMIN_API_KEY" className={inputClassName()} />
+          </label>
+          <p className="mt-2">批量任务、删除数据和版本管理需要管理员密钥。</p>
+        </details>
 
-        <div className="mt-6 grid gap-5 xl:grid-cols-[0.92fr_1.08fr]">
-          <section className="rounded-3xl border border-cyan-300/25 bg-white/[0.08] p-5 backdrop-blur">
-            <div className="flex items-start justify-between gap-4">
-              <div>
-                <p className="text-xs font-black uppercase tracking-[0.2em] text-zinc-400">
-                  Generator
-                </p>
-                <h2 className="mt-2 font-black text-white">{scenarioLabels[scenario]}任务</h2>
-                <p className="mt-2 max-w-xl text-xs leading-5 text-zinc-400">
-                  {activeDescriptor?.description ?? scenarioNotes[scenario]}
-                </p>
-              </div>
-              <a
-                href={exportUrl}
-                target="_blank"
-                className="rounded-full border border-lime-300/50 px-3 py-1.5 text-xs font-black text-lime-200"
-              >
-                导出当前筛选
-              </a>
-            </div>
+        {error ? <p className="lab-error mb-3 border p-3 text-sm" role="alert">{error}</p> : null}
 
-            <div className="mt-5 grid gap-3 sm:grid-cols-3">
+        <div className="grid items-start gap-4 lg:grid-cols-[1.35fr_1fr]" hidden={view !== "generate"}>
+          <section className="lab-panel p-4 sm:p-5">
+            <h2 className="font-semibold">准备生成</h2>
+            <p className="mt-1 text-sm lab-muted">{activeDescriptor?.description ?? scenarioNotes[scenario]}</p>
+            <div className="lab-scenario mt-3 grid grid-cols-1 gap-2 sm:grid-cols-3">
               {(Object.keys(scenarioLabels) as ScenarioType[]).map((item) => (
                 <button
                   key={item}
                   type="button"
+                  aria-pressed={scenario === item}
                   onClick={() => setScenario(item)}
-                  className={`rounded-2xl border p-4 text-left transition ${
-                    scenario === item
-                      ? "border-cyan-300 bg-cyan-300/15 text-cyan-100"
-                      : "border-white/10 bg-black/25 text-zinc-300 hover:border-cyan-300/40"
-                  }`}
+                  className="lab-panel lab-inset p-3 transition hover:border-[#a87a56]"
                 >
                   <span className="text-sm font-black">{scenarioLabels[item]}</span>
-                  <span className="mt-2 block text-xs leading-5 text-zinc-500">{scenarioNotes[item]}</span>
+                  <span className="mt-2 block text-xs leading-5 lab-muted">{scenarioNotes[item]}</span>
                 </button>
               ))}
             </div>
@@ -722,7 +661,7 @@ export default function MultiAgentDataFactoryProductPage() {
                   key={template.label}
                   type="button"
                   onClick={template.apply}
-                  className="rounded-full border border-white/15 bg-black/35 px-3 py-1.5 text-xs font-bold text-zinc-200 hover:border-lime-300/50"
+                  className="rounded-full border border-white/15 lab-inset px-3 py-1.5 text-xs font-bold text-zinc-200 hover:border-lime-300/50"
                 >
                   {template.label}
                 </button>
@@ -787,27 +726,40 @@ export default function MultiAgentDataFactoryProductPage() {
                 type="button"
                 onClick={runSimulation}
                 disabled={loading || !canSubmit}
-                className="rounded-full bg-cyan-600 px-5 py-3 text-sm font-black text-white shadow-[0_0_0_1px_rgba(103,232,249,0.35)] transition hover:bg-cyan-500 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyan-300 disabled:cursor-not-allowed disabled:bg-zinc-700 disabled:text-zinc-400 disabled:shadow-none"
+                className="lab-button lab-primary"
               >
                 {loading ? "生成中..." : "生成多 Agent 对话"}
               </button>
-              <button
-                type="button"
-                onClick={copyConversationJson}
-                disabled={!conversation}
-                className="rounded-full border border-white/20 px-5 py-3 text-sm font-black text-zinc-200 disabled:cursor-not-allowed disabled:text-zinc-600"
-              >
-                复制 JSON
-              </button>
-              {copied ? <span className="text-xs font-bold text-lime-300">{copied}</span> : null}
             </div>
-
-            {error ? (
-              <p className="mt-4 rounded-2xl border border-red-400 bg-red-50 p-3 text-sm text-red-700">
-                {error}
-              </p>
+          </section>
+          <aside className="lab-panel p-4 sm:p-5">
+            <h2 className="font-semibold">本次运行</h2>
+            <p className="mt-2 text-sm lab-muted" role="status">
+              {loading ? "正在生成对话并评估质量…" : conversation ? "样本已就绪，可以查看角色发言和质量评分。" : "选一个场景，填写任务素材后开始生成。"}
+            </p>
+            {conversation && !loading ? (
+              <div className="mt-3 space-y-2 text-sm">
+                <p className="break-words lab-muted">{formatGenerationMode(conversation.generation_mode)} · {formatScoringMode(conversation.scoring_mode)}</p>
+                {conversation.llm_model ? <p className="break-words lab-muted">{conversation.llm_provider ? `${conversation.llm_provider} · ` : ""}{conversation.llm_model}</p> : null}
+                <button type="button" className="lab-button" onClick={() => setView("sample")}>查看生成样本</button>
+              </div>
             ) : null}
+          </aside>
+        </div>
 
+        <section hidden={view !== "sample"} aria-label="审阅样本">
+          <div className="mb-3 flex flex-wrap items-center gap-2">
+            <button type="button" className="lab-button" onClick={() => setView("generate")}>返回生成</button>
+            <button type="button" className="lab-button" onClick={copyConversationJson} disabled={!conversation}>复制 JSON</button>
+            {copied ? <span className="text-sm lab-warm" role="status">{copied}</span> : null}
+          </div>
+          <div className="grid items-start gap-4 lg:grid-cols-[1.2fr_1fr]">
+            <ConversationPanel conversation={conversation} />
+            <QualityPanel conversation={conversation} />
+          </div>
+        </section>
+
+        <section className="lab-panel p-4 sm:p-5" hidden={view !== "jobs"} aria-label="批量任务">
             <BatchJobPanel
               batchTotal={batchTotal}
               setBatchTotal={setBatchTotal}
@@ -820,7 +772,9 @@ export default function MultiAgentDataFactoryProductPage() {
               onRefresh={loadJobs}
               onSelect={setActiveJob}
             />
+        </section>
 
+        <section className="lab-panel p-4 sm:p-5" hidden={view !== "dataset"} aria-label="数据集">
             <DatasetPanel
               history={history}
               loading={historyLoading}
@@ -837,7 +791,7 @@ export default function MultiAgentDataFactoryProductPage() {
               setSearchQuery={setSearchQuery}
               onSearch={() => loadHistory(1)}
               onPageChange={loadHistory}
-              onSelect={(item) => setConversation(item)}
+              onSelect={(item) => { setConversation(item); setView("sample"); }}
               onDelete={deleteConversationItem}
               deletingConversationId={deletingConversationId}
               exportUrl={exportUrl}
@@ -859,14 +813,8 @@ export default function MultiAgentDataFactoryProductPage() {
               activeScenario={scenario}
               onRefresh={loadPersonas}
             />
-          </section>
-
-          <div className="space-y-5">
-            <ConversationPanel conversation={conversation} />
-            <QualityPanel conversation={conversation} />
-          </div>
-        </div>
-      </section>
+        </section>
+      </div>
     </main>
   );
 }

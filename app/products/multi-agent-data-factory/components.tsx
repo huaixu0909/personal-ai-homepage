@@ -63,11 +63,11 @@ export function formatScoringMode(mode: string) {
 }
 
 export function inputClassName() {
-  return "mt-2 w-full rounded-xl border border-white/15 bg-black/50 p-3 text-sm text-white outline-none focus:border-cyan-300";
+  return "mt-2 w-full rounded-xl border border-white/15 bg-black/50 p-3 text-sm text-white outline-none focus:border-amber-400";
 }
 
 function textareaClassName(extra = "min-h-56") {
-  return `mt-2 ${extra} w-full resize-none rounded-2xl border border-white/15 bg-black/60 p-4 text-sm leading-7 text-white outline-none focus:border-lime-300`;
+  return `mt-2 ${extra} w-full resize-none rounded-lg border border-white/15 bg-black/60 p-4 text-sm leading-7 text-white outline-none focus:border-lime-300`;
 }
 
 export function ScenarioInfo({
@@ -79,15 +79,15 @@ export function ScenarioInfo({
 }) {
   const roles = descriptor?.agent_roles ?? [];
   return (
-    <div className="mt-4 rounded-2xl border border-white/10 bg-black/25 p-4 text-xs leading-6 text-zinc-400">
+    <div className="mt-4 rounded-lg border border-white/10 bg-black/25 p-4 text-xs leading-6 text-zinc-400">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <p className="font-bold text-zinc-200">{descriptor?.status ?? "本地场景"}</p>
-        <p className="font-code text-cyan-200">POST {endpoints[scenario]}</p>
+        <p className="font-code lab-warm">POST {endpoints[scenario]}</p>
       </div>
       <p className="mt-2">{scenarioNotes[scenario]}</p>
       <div className="mt-3 flex flex-wrap gap-2">
         {roles.map((role) => (
-          <span key={role} className="rounded-full bg-cyan-300/10 px-3 py-1 text-cyan-100">
+          <span key={role} className="rounded-full bg-amber-300/10 px-3 py-1 lab-warm">
             {translateRole(role)}
           </span>
         ))}
@@ -340,23 +340,23 @@ export function BatchJobPanel({
       : activeJob?.status === "failed"
         ? "text-red-300"
         : activeJob?.status === "running"
-          ? "text-cyan-200"
+          ? "lab-warm"
           : "text-amber-200";
 
   return (
-    <div className="mt-5 rounded-3xl border border-cyan-300/20 bg-black/25 p-4">
+    <div className="mt-5 rounded-xl border border-amber-400/20 bg-black/25 p-4">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <p className="text-xs font-black uppercase tracking-[0.18em] text-zinc-400">Batch Queue</p>
           <h3 className="mt-1 font-black text-white">批量生成任务队列</h3>
-          <p className="mt-1 text-xs leading-5 text-zinc-500">
+          <p className="mt-1 text-xs leading-5 lab-muted">
             提交后接口立即返回 job_id，后台按顺序生成样本、写入 SQLite，并持续更新进度。
           </p>
         </div>
         <button
           type="button"
           onClick={onRefresh}
-          className="rounded-full border border-cyan-300/40 px-3 py-1.5 text-xs font-black text-cyan-100"
+          className="rounded-full border border-amber-400/40 px-3 py-1.5 text-xs font-black lab-warm"
         >
           {loading ? "刷新中..." : "刷新任务"}
         </button>
@@ -379,25 +379,25 @@ export function BatchJobPanel({
             type="button"
             onClick={onStart}
             disabled={!canSubmit || loading}
-            className="rounded-full bg-cyan-300 px-5 py-3 text-sm font-black text-zinc-950 disabled:cursor-not-allowed disabled:bg-zinc-500"
+            className="rounded-full bg-amber-300 px-5 py-3 text-sm font-black text-zinc-950 disabled:cursor-not-allowed disabled:bg-zinc-500"
           >
             {loading ? "提交中..." : "启动批量任务"}
           </button>
         </div>
       ) : (
-        <p className="mt-4 rounded-2xl border border-dashed border-white/15 p-4 text-xs leading-5 text-zinc-500">
+        <p className="mt-4 rounded-lg border border-dashed border-white/15 p-4 text-xs leading-5 lab-muted">
           当前为只读模式。输入管理员密钥后可启动批量任务。
         </p>
       )}
 
       {activeJob ? (
-        <div className="mt-4 rounded-2xl border border-white/10 bg-white/[0.04] p-4">
+        <div className="mt-4 rounded-lg border border-white/10 bg-white/[0.04] p-4">
           <div className="flex flex-wrap items-center justify-between gap-3 text-xs font-black uppercase tracking-[0.12em]">
             <span className="text-zinc-400">{activeJob.job_id}</span>
             <span className={statusClassName}>{activeJob.status}</span>
           </div>
           <div className="mt-3 h-2 overflow-hidden rounded-full bg-black">
-            <div className="h-full rounded-full bg-cyan-300" style={{ width: `${progress}%` }} />
+            <div className="h-full rounded-full bg-amber-300" style={{ width: `${progress}%` }} />
           </div>
           <div className="mt-3 grid gap-2 text-xs text-zinc-400 sm:grid-cols-4">
             <span>完成 {activeJob.completed}/{activeJob.total}</span>
@@ -408,7 +408,7 @@ export function BatchJobPanel({
           {activeJob.error ? <p className="mt-2 text-xs leading-5 text-amber-300">{activeJob.error}</p> : null}
         </div>
       ) : (
-        <p className="mt-3 rounded-2xl border border-dashed border-white/15 p-4 text-xs text-zinc-500">
+        <p className="mt-3 rounded-lg border border-dashed border-white/15 p-4 text-xs lab-muted">
           暂无批量任务。先配置当前场景素材，然后启动批量任务。
         </p>
       )}
@@ -420,11 +420,11 @@ export function BatchJobPanel({
               key={job.job_id}
               type="button"
               onClick={() => onSelect(job)}
-              className="rounded-2xl border border-white/10 bg-black/20 p-3 text-left text-xs transition hover:border-cyan-300/40"
+              className="rounded-lg border border-white/10 bg-black/20 p-3 text-left text-xs transition hover:border-amber-400/40"
             >
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <span className="font-bold text-zinc-200">{job.job_id}</span>
-                <span className="text-zinc-500">
+                <span className="lab-muted">
                   {scenarioLabels[job.scenario]} / {job.status} / {job.completed + job.failed}/{job.total}
                 </span>
               </div>
@@ -500,7 +500,7 @@ export function DatasetPanel({
   onDeleteVersion: (version: DatasetVersionRecord) => void;
 }) {
   return (
-    <div className="mt-5 rounded-3xl border border-white/10 bg-black/25 p-4">
+    <div className="mt-5 rounded-xl border border-white/10 bg-black/25 p-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <p className="text-xs font-black uppercase tracking-[0.18em] text-zinc-400">Dataset Manager</p>
@@ -567,27 +567,27 @@ export function DatasetPanel({
         <button
           type="button"
           onClick={onSearch}
-          className="rounded-full bg-cyan-300 px-4 py-2 text-xs font-black text-zinc-950"
+          className="rounded-full bg-amber-300 px-4 py-2 text-xs font-black text-zinc-950"
         >
           应用筛选
         </button>
-        <span className="text-xs font-bold text-zinc-500">
+        <span className="text-xs font-bold lab-muted">
           {loading ? "加载中..." : `共 ${total} 条 / 第 ${page} 页 / ${totalPages} 页`}
         </span>
       </div>
 
-      <div className="mt-4 rounded-2xl border border-cyan-300/15 bg-cyan-300/[0.04] p-4">
+      <div className="mt-4 rounded-lg border border-amber-400/15 bg-amber-300/[0.04] p-4">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div>
-            <p className="text-xs font-black uppercase tracking-[0.18em] text-cyan-100">Dataset Versions</p>
-            <p className="mt-1 text-xs leading-5 text-zinc-500">
+            <p className="text-xs font-black uppercase tracking-[0.18em] lab-warm">Dataset Versions</p>
+            <p className="mt-1 text-xs leading-5 lab-muted">
               Save the current filter result as an immutable conversation id snapshot.
             </p>
           </div>
           <button
             type="button"
             onClick={onRefreshVersions}
-            className="rounded-full border border-cyan-300/40 px-3 py-1.5 text-xs font-black text-cyan-100"
+            className="rounded-full border border-amber-400/40 px-3 py-1.5 text-xs font-black lab-warm"
           >
             {versionsLoading ? "Refreshing..." : "Refresh"}
           </button>
@@ -617,7 +617,7 @@ export function DatasetPanel({
             </button>
           </div>
         ) : (
-          <p className="mt-4 rounded-2xl border border-dashed border-white/15 p-4 text-xs leading-5 text-zinc-500">
+          <p className="mt-4 rounded-lg border border-dashed border-white/15 p-4 text-xs leading-5 lab-muted">
             当前为只读模式。输入管理员密钥后可创建数据集版本。
           </p>
         )}
@@ -625,14 +625,14 @@ export function DatasetPanel({
         {versions.length > 0 ? (
           <div className="mt-3 grid gap-2">
             {versions.slice(0, 5).map((version) => (
-              <article key={version.version_id} className="rounded-2xl border border-white/10 bg-black/20 p-3">
+              <article key={version.version_id} className="rounded-lg border border-white/10 bg-black/20 p-3">
                 <div className="flex flex-wrap items-start justify-between gap-3">
                   <div className="min-w-0">
                     <p className="font-bold text-zinc-100">{version.name}</p>
-                    <p className="mt-1 text-xs text-zinc-500">
+                    <p className="mt-1 text-xs lab-muted">
                       {version.version_id} / {version.total} rows / avg {version.average_score.toFixed(2)} / {formatTime(version.created_at)}
                     </p>
-                    <p className="mt-1 text-xs text-zinc-500">
+                    <p className="mt-1 text-xs lab-muted">
                       duplicates {version.duplicate_count} / rate {(version.duplicate_rate * 100).toFixed(0)}% / diversity {(version.diversity_score * 100).toFixed(0)}%
                     </p>
                     {version.description ? (
@@ -663,7 +663,7 @@ export function DatasetPanel({
             ))}
           </div>
         ) : (
-          <p className="mt-3 rounded-2xl border border-dashed border-white/15 p-4 text-xs text-zinc-500">
+          <p className="mt-3 rounded-lg border border-dashed border-white/15 p-4 text-xs lab-muted">
             No dataset versions yet.
           </p>
         )}
@@ -674,7 +674,7 @@ export function DatasetPanel({
           {history.map((item) => (
             <article
               key={item.conversation_id}
-              className="rounded-2xl border border-white/10 bg-white/[0.04] p-3 transition hover:border-cyan-300/40"
+              className="rounded-lg border border-white/10 bg-white/[0.04] p-3 transition hover:border-amber-400/40"
             >
               <div className="flex flex-wrap items-start justify-between gap-3">
                 <button type="button" onClick={() => onSelect(item)} className="min-w-0 flex-1 text-left">
@@ -684,7 +684,7 @@ export function DatasetPanel({
                       {item.accepted ? "\u901a\u8fc7" : "\u5f85\u7b5b"} / {item.scores.final_score.toFixed(2)} / 5
                     </span>
                   </div>
-                  <div className="mt-1 flex flex-wrap gap-2 text-xs text-zinc-500">
+                  <div className="mt-1 flex flex-wrap gap-2 text-xs lab-muted">
                     <span>{scenarioLabels[item.scenario as ScenarioType] ?? item.scenario}</span>
                     <span>{formatTime(item.created_at)}</span>
                     <span>{formatGenerationMode(item.generation_mode)}</span>
@@ -712,7 +712,7 @@ export function DatasetPanel({
           ))}
         </div>
       ) : (
-        <p className="mt-3 rounded-2xl border border-dashed border-white/15 p-4 text-xs text-zinc-500">
+        <p className="mt-3 rounded-lg border border-dashed border-white/15 p-4 text-xs lab-muted">
           当前筛选条件下暂无数据。
         </p>
       )}
@@ -754,19 +754,19 @@ export function PersonaPoolPanel({
   const visiblePersonas = activePersonas.length > 0 ? activePersonas : personas.slice(0, 8);
 
   return (
-    <div className="mt-5 rounded-3xl border border-white/10 bg-black/25 p-4">
+    <div className="mt-5 rounded-xl border border-white/10 bg-black/25 p-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <p className="text-xs font-black uppercase tracking-[0.18em] text-zinc-400">Persona Memory</p>
           <h3 className="mt-1 font-black text-white">Agent Persona 池</h3>
-          <p className="mt-1 text-xs leading-5 text-zinc-500">
+          <p className="mt-1 text-xs leading-5 lab-muted">
             当前场景会优先选择权重和历史表现更高的 Persona；生成完成后自动更新使用次数、均分、权重和记忆。
           </p>
         </div>
         <button
           type="button"
           onClick={onRefresh}
-          className="rounded-full border border-cyan-300/40 px-3 py-1.5 text-xs font-black text-cyan-100"
+          className="rounded-full border border-amber-400/40 px-3 py-1.5 text-xs font-black lab-warm"
         >
           {loading ? "刷新中..." : "刷新"}
         </button>
@@ -775,18 +775,18 @@ export function PersonaPoolPanel({
       {visiblePersonas.length > 0 ? (
         <div className="mt-4 grid gap-3">
           {visiblePersonas.map((persona) => (
-            <article key={persona.persona_id} className="rounded-2xl border border-white/10 bg-white/[0.04] p-3">
+            <article key={persona.persona_id} className="rounded-lg border border-white/10 bg-white/[0.04] p-3">
               <div className="flex flex-wrap items-start justify-between gap-3">
                 <div>
                   <p className="font-bold text-zinc-100">
                     {persona.name} / {translateRole(persona.role)}
                   </p>
-                  <p className="mt-1 text-xs text-zinc-500">
+                  <p className="mt-1 text-xs lab-muted">
                     {scenarioLabels[persona.scenario as ScenarioType] ?? persona.scenario}
                   </p>
                 </div>
                 <div className="flex flex-wrap gap-2 text-xs font-black">
-                  <span className="rounded-full bg-cyan-300/10 px-2 py-1 text-cyan-100">
+                  <span className="rounded-full bg-amber-300/10 px-2 py-1 lab-warm">
                     {persona.usage_count} 次
                   </span>
                   <span className="rounded-full bg-lime-300/10 px-2 py-1 text-lime-100">
@@ -813,7 +813,7 @@ export function PersonaPoolPanel({
           ))}
         </div>
       ) : (
-        <p className="mt-3 rounded-2xl border border-dashed border-white/15 p-4 text-xs text-zinc-500">
+        <p className="mt-3 rounded-lg border border-dashed border-white/15 p-4 text-xs lab-muted">
           后端启动后会自动初始化默认 Persona 池。
         </p>
       )}
@@ -835,11 +835,11 @@ function MemoryList({
       ? "border-lime-300/20 bg-lime-300/[0.06] text-lime-100"
       : tone === "amber"
         ? "border-amber-300/20 bg-amber-300/[0.06] text-amber-100"
-        : "border-cyan-300/20 bg-cyan-300/[0.06] text-cyan-100";
+        : "border-amber-400/20 bg-amber-300/[0.06] lab-warm";
   const visibleItems = items.slice(0, 2);
 
   return (
-    <div className={`rounded-2xl border p-3 ${toneClassName}`}>
+    <div className={`rounded-lg border p-3 ${toneClassName}`}>
       <p className="text-xs font-black">{title}</p>
       {visibleItems.length > 0 ? (
         <ul className="mt-2 space-y-1 text-xs leading-5 text-zinc-300">
@@ -848,7 +848,7 @@ function MemoryList({
           ))}
         </ul>
       ) : (
-        <p className="mt-2 text-xs leading-5 text-zinc-500">暂无长期记忆</p>
+        <p className="mt-2 text-xs leading-5 lab-muted">暂无长期记忆</p>
       )}
     </div>
   );
@@ -856,7 +856,7 @@ function MemoryList({
 
 export function ConversationPanel({ conversation }: { conversation: ConversationRecord | null }) {
   return (
-    <section className="rounded-3xl border border-cyan-300/25 bg-white/[0.08] p-5 backdrop-blur">
+    <section className="lab-panel p-4 sm:p-5">
       <p className="text-xs font-black uppercase tracking-[0.2em] text-zinc-400">Agent Conversation</p>
       <h2 className="mt-2 font-black text-white">模拟对话</h2>
 
@@ -866,26 +866,26 @@ export function ConversationPanel({ conversation }: { conversation: Conversation
             {conversation.agents.map((agent) => (
               <span
                 key={agent.agent_id}
-                className="rounded-full border border-cyan-300/30 bg-cyan-300/10 px-3 py-1 text-xs font-bold text-cyan-100"
+                className="rounded-full border border-amber-400/30 bg-amber-300/10 px-3 py-1 text-xs font-bold lab-warm"
               >
                 {translateRole(agent.role)} / {agent.name ?? agent.personality}
               </span>
             ))}
           </div>
           {conversation.messages.map((message) => (
-            <article key={`${conversation.conversation_id}-${message.turn}`} className="rounded-2xl border border-white/10 bg-black/25 p-4">
+            <article key={`${conversation.conversation_id}-${message.turn}`} className="rounded-lg border border-white/10 bg-black/25 p-4">
               <div className="flex items-center justify-between gap-3">
                 <h3 className="font-bold text-white">
                   {String(message.turn).padStart(2, "0")} / {translateRole(message.role)}
                 </h3>
-                <span className="text-xs font-bold text-zinc-500">{message.agent_id}</span>
+                <span className="text-xs font-bold lab-muted">{message.agent_id}</span>
               </div>
               <p className="mt-2 text-sm leading-7 text-zinc-300">{message.content}</p>
             </article>
           ))}
         </div>
       ) : (
-        <div className="mt-4 rounded-2xl border border-dashed border-white/20 p-8 text-sm text-zinc-400">
+        <div className="mt-4 rounded-lg border border-dashed border-white/20 p-8 text-sm text-zinc-400">
           暂无模拟结果。选择场景并输入素材后点击生成。
         </div>
       )}
@@ -895,7 +895,7 @@ export function ConversationPanel({ conversation }: { conversation: Conversation
 
 export function QualityPanel({ conversation }: { conversation: ConversationRecord | null }) {
   return (
-    <section className="rounded-3xl border border-cyan-300/25 bg-white/[0.08] p-5 backdrop-blur">
+    <section className="lab-panel p-4 sm:p-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <p className="text-xs font-black uppercase tracking-[0.2em] text-zinc-400">Quality Scorer</p>
@@ -949,7 +949,7 @@ export function QualityPanel({ conversation }: { conversation: ConversationRecor
             feedback={conversation.score_feedback}
           />
           {conversation.quality_report ? (
-            <div className="rounded-2xl border border-lime-300/20 bg-lime-300/[0.06] p-3 sm:col-span-2">
+            <div className="rounded-lg border border-lime-300/20 bg-lime-300/[0.06] p-3 sm:col-span-2">
               <div className="flex flex-wrap items-center justify-between gap-3 text-xs font-black uppercase tracking-[0.12em] text-zinc-400">
                 <span>Quality Report</span>
                 <span>
@@ -971,7 +971,7 @@ export function QualityPanel({ conversation }: { conversation: ConversationRecor
             </div>
           ) : null}
           {conversation.diversity_report ? (
-            <div className="rounded-2xl border border-cyan-300/20 bg-cyan-300/[0.06] p-3 sm:col-span-2">
+            <div className="rounded-lg border border-amber-400/20 bg-amber-300/[0.06] p-3 sm:col-span-2">
               <div className="flex flex-wrap items-center justify-between gap-3 text-xs font-black uppercase tracking-[0.12em] text-zinc-400">
                 <span>Diversity Control</span>
                 <span>
@@ -1000,7 +1000,7 @@ export function QualityPanel({ conversation }: { conversation: ConversationRecor
               {conversation.diversity_report.signals.length > 0 ? (
                 <div className="mt-3 flex flex-wrap gap-2">
                   {conversation.diversity_report.signals.map((signal) => (
-                    <span key={signal} className="rounded-full border border-cyan-300/25 px-2 py-1 text-xs font-bold text-cyan-100">
+                    <span key={signal} className="rounded-full border border-amber-400/25 px-2 py-1 text-xs font-bold lab-warm">
                       {signal}
                     </span>
                   ))}
@@ -1009,21 +1009,21 @@ export function QualityPanel({ conversation }: { conversation: ConversationRecor
             </div>
           ) : null}
           {scoreLabels.map(([key, label]) => (
-            <div key={key} className="rounded-2xl border border-white/10 bg-black/25 p-3">
+            <div key={key} className="rounded-lg border border-white/10 bg-black/25 p-3">
               <div className="flex justify-between text-xs font-black uppercase tracking-[0.12em] text-zinc-400">
                 <span>{label}</span>
                 <span>{conversation.scores[key].toFixed(1)} / 5</span>
               </div>
               <div className="mt-3 h-2 rounded-full bg-black">
                 <div
-                  className="h-full rounded-full bg-cyan-300"
+                  className="h-full rounded-full bg-amber-300"
                   style={{ width: `${Math.min(100, Math.max(0, (conversation.scores[key] / 5) * 100))}%` }}
                 />
               </div>
             </div>
           ))}
           {conversation.quality_report?.dimension_diagnostics?.length ? (
-            <div className="rounded-2xl border border-white/10 bg-black/25 p-3 sm:col-span-2">
+            <div className="rounded-lg border border-white/10 bg-black/25 p-3 sm:col-span-2">
               <p className="text-xs font-black uppercase tracking-[0.12em] text-zinc-400">Dimension Diagnostics</p>
               <div className="mt-3 grid gap-2 md:grid-cols-2">
                 {conversation.quality_report.dimension_diagnostics.map((item) => (
@@ -1032,7 +1032,7 @@ export function QualityPanel({ conversation }: { conversation: ConversationRecor
                       <span>{item.label}</span>
                       <span>{item.score.toFixed(1)} / 5 / {item.pass === false ? "fail" : "pass"} / {item.level}</span>
                     </div>
-                    <p className="mt-2 text-xs leading-5 text-zinc-500">{item.reason}</p>
+                    <p className="mt-2 text-xs leading-5 lab-muted">{item.reason}</p>
                   </div>
                 ))}
               </div>
@@ -1040,7 +1040,7 @@ export function QualityPanel({ conversation }: { conversation: ConversationRecor
           ) : null}
         </div>
       ) : (
-        <div className="mt-4 rounded-2xl border border-dashed border-white/20 p-8 text-sm text-zinc-400">
+        <div className="mt-4 rounded-lg border border-dashed border-white/20 p-8 text-sm text-zinc-400">
           生成后这里会展示评分模式、中文质量评语和各维度分数。
         </div>
       )}
@@ -1059,7 +1059,7 @@ function QualityList({ title, items }: { title: string; items: string[] }) {
           ))}
         </ul>
       ) : (
-        <p className="mt-2 text-xs leading-5 text-zinc-500">暂无明显风险。</p>
+        <p className="mt-2 text-xs leading-5 lab-muted">暂无明显风险。</p>
       )}
     </div>
   );
@@ -1077,7 +1077,7 @@ function MetaPanel({
   feedback?: string[];
 }) {
   return (
-    <div className="rounded-2xl border border-white/10 bg-black/25 p-3 sm:col-span-2">
+    <div className="rounded-lg border border-white/10 bg-black/25 p-3 sm:col-span-2">
       <div className="flex flex-wrap items-center justify-between gap-3 text-xs font-black uppercase tracking-[0.12em] text-zinc-400">
         <span>{title}</span>
         <span>{value}</span>

@@ -1,8 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { ChangeEvent, useCallback, useEffect, useState } from "react";
-import ParticleField from "../../components/ParticleField";
+import { ChangeEvent, useCallback, useEffect, useState, useRef } from "react";
+import LabNav from "../../components/LabNav";
 import {
   apiBaseUrl,
   documentsPerPage,
@@ -28,6 +28,11 @@ import {
 } from "./shared";
 
 export default function RagAgentProductPage() {
+  const chatTranscript = useRef<HTMLDivElement>(null);
+  const evidenceDialog = useRef<HTMLDialogElement>(null);
+  const evidenceHeading = useRef<HTMLHeadingElement>(null);
+  const documentDetailRef = useRef<HTMLElement>(null);
+  const [sourceIndex, setSourceIndex] = useState(0);
   const [question, setQuestion] = useState(sampleQuestion);
   const [topK, setTopK] = useState(5);
   const [scoreThreshold, setScoreThreshold] = useState(0.2);
@@ -332,7 +337,6 @@ export default function RagAgentProductPage() {
     setSearchLoading(true);
     setError("");
     setSearchResult(null);
-    setChatResult(null);
     setLatency(null);
     const startedAt = performance.now();
 
@@ -381,6 +385,7 @@ export default function RagAgentProductPage() {
       if (!response.ok) throw new Error(`问答请求失败：${response.status}`);
       const data = (await response.json()) as ChatResponse;
       setChatResult(data);
+      setSourceIndex(0);
       setChatSessionId(data.session_id);
       setChatMessages(data.messages ?? []);
       setApiOnline(true);
@@ -395,6 +400,7 @@ export default function RagAgentProductPage() {
 
   const startNewChatSession = () => {
     setChatSessionId("");
+    setSourceIndex(0);
     setChatMessages([]);
     setChatResult(null);
     setQuestion("");
@@ -402,739 +408,505 @@ export default function RagAgentProductPage() {
     setLatency(null);
   };
 
-  const currentDocumentPage = documentPage;
-  const totalDocumentPages = documentTotalPages;
-  const visibleDocuments = documents;
+  useEffect(() => {
+    if (chatTranscript.current) chatTranscript.current.scrollTop = chatTranscript.current.scrollHeight;
+  }, [chatMessages, chatLoading]);
+
+
+  const sources = chatResult?.sources ?? [];
+  const source = sources[sourceIndex];
+  const lastMessage = chatMessages.at(-1);
+  const answerInHistory = lastMessage?.role === "assistant" && lastMessage.content === chatResult?.answer;
+  const backendStatus = apiOnline === null ? "checking" : apiOnline ? "online" : "offline";
+
+  function openEvidence(index: number) {
+    setSourceIndex(index);
+    if (window.matchMedia("(max-width: 54rem)").matches) {
+      if (!evidenceDialog.current?.open) evidenceDialog.current?.showModal();
+    } else {
+      evidenceHeading.current?.focus({ preventScroll: true });
+    }
+  }
+
+  const evidence = sources.length ? (
+    <>
+      <div className="lab-tab-list" aria-label="切换资料">
+        {sources.map((item, index) => (
+          <button key={item.chunk_id ?? index} type="button" aria-label={`资料 ${index + 1}`} aria-pressed={sourceIndex === index} onClick={() => setSourceIndex(index)}>
+            [{index + 1}]
+          </button>
+        ))}
+      </div>
+      {source ? (
+        <article className="lab-panel lab-inset lab-evidence-selected p-3">
+          <h3 className="font-semibold lab-warm break-words">{source.title}</h3>
+          <p className="mt-1 text-xs lab-muted">{[pageLabel(source.page_start, source.page_end), source.section_path?.join(" / ")].filter(Boolean).join(" · ")}</p>
+          <blockquote className="mt-3 whitespace-pre-wrap break-words border-l-2 border-[#8c6045] pl-3 text-sm">{source.content}</blockquote>
+          {typeof source.score === "number" ? <p className="mt-2 text-xs lab-muted">相关度 {source.score.toFixed(3)}</p> : null}
+        </article>
+      ) : null}
+    </>
+  ) : (
+    <p className="mt-2 text-sm lab-muted">{chatResult ? "本次回答没有返回相关资料。" : "回答返回资料后，可在这里查看原文。"}</p>
+  );
+
+  const sourceButtons = sources.length ? (
+    <div className="mt-3 flex flex-wrap items-center gap-2">
+      <span className="text-xs lab-muted">本次检索的资料</span>
+      {sources.map((item, index) => (
+        <button key={item.chunk_id ?? index} type="button" className="lab-button min-h-0! px-2! py-1!" aria-label={`查看资料 ${index + 1}`} onClick={() => openEvidence(index)}>[{index + 1}]</button>
+      ))}
+    </div>
+  ) : null;
 
   return (
-    <main className="lab-product-theme min-h-screen overflow-hidden bg-[#05070b] text-zinc-100">
-      <ParticleField />
-      <div className="pointer-events-none fixed inset-0 z-0 opacity-40 [background-image:linear-gradient(rgba(103,232,249,0.12)_1px,transparent_1px),linear-gradient(90deg,rgba(103,232,249,0.12)_1px,transparent_1px)] [background-size:56px_56px]" />
-      <div className="pointer-events-none fixed inset-0 z-0 [background-image:radial-gradient(circle_at_30%_20%,rgba(34,211,238,0.16),transparent_32%),radial-gradient(circle_at_78%_12%,rgba(163,230,53,0.12),transparent_28%),linear-gradient(180deg,transparent,rgba(5,7,11,0.92))]" />
-      <div className="pointer-events-none fixed inset-x-0 top-0 z-40 h-1 bg-cyan-300" />
-
-      <header className="sticky top-0 z-30 border-b border-cyan-300/20 bg-[#05070b]/86 backdrop-blur">
-        <nav className="mx-auto flex max-w-7xl items-center justify-between px-5 py-4">
-          <Link href="/" className="text-sm font-semibold uppercase tracking-[0.22em]">
-            曾见云霞满天 AI Lab
-          </Link>
-          <div className="flex gap-5 text-xs font-medium uppercase tracking-[0.16em] text-zinc-600">
-            <Link href="/#projects">Projects</Link>
-            <Link href="/projects/rag-agent">Detail</Link>
-            <a href="https://github.com/huaixu0909/rag-agent-system" target="_blank">
-              GitHub
-            </a>
-          </div>
-        </nav>
-      </header>
-
-      <section className="relative z-10 mx-auto max-w-7xl px-5 py-8">
-        <div className="grid gap-5 border-b border-zinc-950 pb-7 lg:grid-cols-[1fr_auto] lg:items-end">
+    <main className="lab-surface">
+      <LabNav active="rag" />
+      <div className="lab-width lab-workspace">
+        <header className="lab-workspace-head flex flex-wrap items-start justify-between gap-3">
           <div>
-            <p className="text-xs font-semibold uppercase tracking-[0.24em] text-blue-700">
-              RAG Knowledge Console / Chroma / Qwen Embedding / DeepSeek
-            </p>
-            <h1 className="font-display mt-4 text-4xl font-black sm:text-6xl">
-              知识库问答工作台
-            </h1>
-            <p className="mt-4 max-w-3xl text-sm leading-7 text-zinc-700">
-              首屏聚焦两个动作：添加资料、提出问题。下方文档库用于管理知识范围，右侧工作区展示回答、检索证据和文档细节。
-            </p>
+            <h1>知识库问答</h1>
+            <p>在文档里找答案，再打开资料核对原文。</p>
           </div>
-
-          <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-1">
-            <div className="border border-zinc-950 bg-white px-4 py-3 text-sm">
-              <span className="text-zinc-500">API</span>
-              <span
-                className={`ml-3 font-black ${
-                  apiOnline ? "text-lime-600" : apiOnline === false ? "text-red-600" : "text-zinc-500"
-                }`}
-              >
-                {apiOnline ? "ONLINE" : apiOnline === false ? "OFFLINE" : "CHECKING"}
-              </span>
-              {latency !== null ? <span className="ml-3 text-zinc-500">{latency}ms</span> : null}
-            </div>
-            <div className="border border-zinc-950 bg-white px-4 py-3 text-sm">
-              <span className="text-zinc-500">Vector</span>
-              <span className="ml-3 font-black text-blue-700">
-                {vectorStoreStatus?.available ? "CHROMA" : "JSON FALLBACK"}
-              </span>
-              <span className="ml-3 text-zinc-500">
-                {vectorStoreStatus ? `${vectorStoreStatus.chunk_count} chunks` : "checking"}
-              </span>
-              {vectorStoreStatus ? (
-                <span className="ml-3 text-zinc-500">{vectorStoreStatus.embedding_provider}</span>
-              ) : null}
-            </div>
-          </div>
-        </div>
-
-        <section className="mt-5 border border-zinc-950 bg-white p-4">
-          <div className="grid gap-3 md:grid-cols-[1fr_auto] md:items-end">
-            <label className="text-xs font-black uppercase tracking-[0.18em] text-zinc-500">
-              Admin Mode
-              <input
-                type="password"
-                value={adminApiKey}
-                onChange={(event) => setAdminApiKey(event.target.value)}
-                placeholder="ADMIN_API_KEY"
-                className="mt-2 w-full border border-zinc-950 bg-[#f6f3ec] px-3 py-2 text-sm normal-case tracking-normal text-zinc-950"
-              />
-            </label>
-            <span
-              className={`border px-3 py-2 text-xs font-black ${
-                isAdminMode
-                  ? "border-lime-500 bg-lime-100 text-lime-800"
-                  : "border-zinc-300 bg-zinc-100 text-zinc-500"
-              }`}
-            >
-              {isAdminMode ? "ADMIN ENABLED" : "READ ONLY"}
+          <div className="flex flex-wrap items-center gap-2 text-sm">
+            <span className="lab-status" data-status={backendStatus}>
+              {apiOnline === null ? "检查连接" : apiOnline ? "API 在线" : "API 离线"}
+              {latency !== null ? ` · ${latency}ms` : ""}
             </span>
+            {vectorStoreStatus ? <span className="lab-status">{vectorStoreStatus.available ? "Chroma" : "备用检索"} · {vectorStoreStatus.chunk_count} 片段</span> : null}
+            <Link href="/projects/rag-agent">项目详情</Link>
+            <a href="https://github.com/huaixu0909/rag-agent-system">GitHub</a>
           </div>
-          <p className="mt-2 text-xs leading-5 text-zinc-500">
-            上传、删除、标签保存和重建索引需要管理员密钥；检索和问答对普通访客开放，但后端会按 IP 限流。
-          </p>
-        </section>
+        </header>
 
-        <div className="mt-6 grid gap-5 xl:grid-cols-[0.95fr_1.05fr]">
-          <div className="space-y-5">
-            <div className="grid gap-5 lg:grid-cols-2">
-              <section className="border border-zinc-950 bg-white p-5">
-                <div className="flex items-center justify-between">
-                  <div>
-                    <p className="text-xs font-black uppercase tracking-[0.2em] text-zinc-500">
-                      Step 01
-                    </p>
-                    <h2 className="mt-2 font-black">添加文档</h2>
-                  </div>
-                  <button
-                    type="button"
-                    onClick={() => refreshWorkspace()}
-                    className="text-sm font-bold text-blue-700"
-                  >
-                    刷新
-                  </button>
-                </div>
-                <p className="mt-3 text-sm leading-6 text-zinc-600">
-                  上传 PDF、Markdown 或 TXT。后端会解析文本、切分 chunks，并写入 Chroma。
-                </p>
-                {isAdminMode ? (
-                  <>
-                    <input
-                      key={uploadInputKey}
-                      type="file"
-                      accept=".txt,.md,.pdf"
-                      multiple
-                      onChange={handleFileChange}
-                      className="mt-5 w-full border border-zinc-950 bg-[#f6f3ec] p-3 text-sm"
-                    />
-                    <div className="mt-4 flex flex-wrap items-center gap-3">
-                      <button
-                        type="button"
-                        onClick={handleUpload}
-                        disabled={selectedFiles.length === 0 || uploadLoading}
-                        className="border border-zinc-950 bg-zinc-950 px-5 py-3 text-sm font-bold text-white disabled:cursor-not-allowed disabled:bg-zinc-400"
-                      >
-                        {uploadLoading ? "上传中..." : "上传文档"}
+        <div className="lab-rag-layout mt-4">
+          <aside className="lab-panel lab-rag-docs p-3" aria-labelledby="rag-docs-title">
+            <header className="flex flex-wrap items-center justify-between gap-2">
+              <h2 id="rag-docs-title" className="font-semibold">文档库</h2>
+              {isAdminMode ? (
+                <button type="button" className="lab-button" disabled={rebuildLoading} onClick={handleRebuildVectorStore}>
+                  {rebuildLoading ? "重建中…" : "重建索引"}
+                </button>
+              ) : null}
+            </header>
+            <p className="mt-1 text-xs lab-muted">{documentTotal} 份文档 · {totalDocumentChunks} 个片段</p>
+            {documents.length ? (
+              <>
+                <ul className="mt-3 space-y-2">
+                  {documents.map((document) => (
+                    <li key={document.id} className="lab-panel lab-inset p-2.5" data-selected={documentDetail?.document.id === document.id}>
+                      <button type="button" className="w-full text-left" onClick={() => {
+                        void loadDocumentDetail(document.id);
+                        documentDetailRef.current?.scrollIntoView({ block: "start" });
+                      }}>
+                        <span className="block break-all text-sm font-semibold">{document.filename}</span>
+                        <span className="mt-0.5 block text-xs lab-muted">{document.file_type} · {document.chunk_count} 片段</span>
+                        {document.summary ? <span className="mt-1 block line-clamp-2 text-xs lab-muted">{document.summary}</span> : null}
                       </button>
-                      {selectedFiles.length > 0 ? (
-                        <span className="min-w-0 flex-1 truncate text-sm text-zinc-500">
-                          已选择 {selectedFiles.length} 个文件
-                        </span>
+                      {isAdminMode ? (
+                        <button type="button" className="mt-2 text-xs text-[#ffc0b8] underline" disabled={deletingDocumentId === document.id} onClick={() => handleDeleteDocument(document.id)}>
+                          {deletingDocumentId === document.id ? "删除中…" : "删除"}
+                        </button>
                       ) : null}
-                    </div>
-                  </>
-                ) : (
-                  <p className="mt-5 border border-dashed border-zinc-300 bg-[#f6f3ec] p-4 text-sm text-zinc-500">
-                    当前为只读模式。输入管理员密钥后可上传文档。
-                  </p>
-                )}
-                {uploadProgress.length > 0 ? (
-                  <div className="mt-4 grid gap-2">
-                    {uploadProgress.map((item, index) => (
-                      <div
-                        key={`${item.filename}-${index}`}
-                        className="flex items-center justify-between gap-3 border border-zinc-950/20 bg-[#f6f3ec] px-3 py-2 text-xs"
-                      >
-                        <span className="min-w-0 flex-1 truncate font-bold">{item.filename}</span>
-                        <span
-                          className={`shrink-0 font-black ${
-                            item.status === "indexed"
-                              ? "text-lime-700"
-                              : item.status === "failed" || item.status === "duplicate"
-                                ? "text-red-700"
-                                : "text-blue-700"
-                          }`}
-                        >
-                          {item.status === "indexed"
-                            ? "已入库"
-                            : item.status === "failed"
-                              ? "失败"
-                              : item.status === "duplicate"
-                                ? "重复"
-                              : item.stage}
-                        </span>
-                        <div className="hidden shrink-0 gap-1 md:flex">
-                          {ingestStageOrder.map((stage, stageIndex) => {
-                            const activeIndex = uploadStageIndex(item);
-                            const isDone = activeIndex >= stageIndex;
-                            return (
-                              <span
-                                key={stage}
-                                className={`border px-2 py-0.5 text-[10px] font-black ${
-                                  isDone
-                                    ? "border-lime-500 text-lime-600"
-                                    : "border-zinc-700 text-zinc-500"
-                                }`}
-                              >
-                                {ingestStageLabels[stage]}
-                              </span>
-                            );
-                          })}
-                        </div>
-                        {item.error ? <span className="max-w-40 truncate text-red-700">{item.error}</span> : null}
-                      </div>
-                    ))}
-                  </div>
-                ) : null}
-                {uploadMessage ? (
-                  <p className="mt-4 border border-lime-500 bg-lime-100 p-3 text-sm text-zinc-800">
-                    {uploadMessage}
-                  </p>
-                ) : null}
-              </section>
+                    </li>
+                  ))}
+                </ul>
+                <nav className="mt-3 flex flex-wrap items-center gap-2 text-xs lab-muted" aria-label="文档分页">
+                  <button type="button" className="lab-button" disabled={documentPage <= 1} onClick={() => refreshWorkspace(documentPage - 1)}>上一页</button>
+                  <span>{documentPage} / {documentTotalPages}</span>
+                  <button type="button" className="lab-button" disabled={documentPage >= documentTotalPages} onClick={() => refreshWorkspace(documentPage + 1)}>下一页</button>
+                </nav>
+              </>
+            ) : <p className="mt-3 text-sm lab-muted">暂无文档。管理员可在文档管理中上传。</p>}
+          </aside>
 
-              <section className="border border-zinc-950 bg-zinc-950 p-5 text-white">
-                <div className="flex items-center justify-between">
-                  <div>
-                    <p className="text-xs font-black uppercase tracking-[0.2em] text-zinc-400">
-                      Step 02
-                    </p>
-                    <h2 className="mt-2 font-black">提出问题</h2>
-                  </div>
-                  <div className="flex gap-3">
-                    <button
-                      type="button"
-                      onClick={() => setQuestion(sampleQuestion)}
-                      className="text-sm font-bold text-lime-300"
-                    >
-                      示例
-                    </button>
-                    <button
-                      type="button"
-                      onClick={startNewChatSession}
-                      className="text-sm font-bold text-cyan-200"
-                    >
-                      新会话
-                    </button>
-                  </div>
-                </div>
-                {chatSessionId ? (
-                  <p className="mt-3 truncate border border-white/15 bg-black/30 px-3 py-2 text-xs font-bold text-zinc-400">
-                    Session: {chatSessionId}
-                  </p>
-                ) : null}
-                <textarea
-                  value={question}
-                  onChange={(event) => setQuestion(event.target.value)}
-                  className="mt-5 min-h-36 w-full resize-none border border-white/20 bg-black p-4 text-sm leading-6 text-white outline-none focus:border-lime-300"
-                />
-                <div className="mt-4 grid gap-3 sm:grid-cols-2">
-                  <label className="text-xs font-bold uppercase tracking-[0.14em] text-zinc-400">
-                    Top K
-                    <input
-                      type="number"
-                      min={1}
-                      max={20}
-                      value={topK}
-                      onChange={(event) =>
-                        setTopK(Math.max(1, Math.min(20, Number(event.target.value) || 1)))
-                      }
-                      className="mt-2 w-full border border-white/20 bg-black p-2 text-sm text-white"
-                    />
-                  </label>
-                  <label className="text-xs font-bold uppercase tracking-[0.14em] text-zinc-400">
-                    Threshold {scoreThreshold.toFixed(2)}
-                    <input
-                      type="range"
-                      min={0}
-                      max={1}
-                      step={0.01}
-                      value={scoreThreshold}
-                      onChange={(event) => setScoreThreshold(Number(event.target.value))}
-                      className="mt-3 w-full"
-                    />
-                  </label>
-                </div>
-                <div className="mt-4 flex flex-wrap gap-3">
-                  <button
-                    type="button"
-                    onClick={handleChat}
-                    disabled={chatLoading || question.trim().length === 0}
-                    className="bg-cyan-600 px-5 py-3 text-sm font-black text-white shadow-[0_0_0_1px_rgba(103,232,249,0.35)] transition hover:bg-cyan-500 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyan-300 disabled:cursor-not-allowed disabled:bg-zinc-700 disabled:text-zinc-400 disabled:shadow-none"
-                  >
-                    {chatLoading ? "生成中..." : "生成回答"}
-                  </button>
-                  <button
-                    type="button"
-                    onClick={handleSearch}
-                    disabled={searchLoading || question.trim().length === 0}
-                    className="border border-white/30 px-5 py-3 text-sm font-bold hover:border-lime-300"
-                  >
-                    {searchLoading ? "检索中..." : "只看检索"}
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setQuestion("");
-                      setSearchResult(null);
-                      setChatResult(null);
-                      setError("");
-                      setLatency(null);
-                    }}
-                    className="border border-white/30 px-5 py-3 text-sm font-bold"
-                  >
-                    清空
-                  </button>
-                </div>
-              </section>
+          <section className="lab-panel lab-rag-chat p-4 sm:p-5" aria-labelledby="rag-chat-title">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <h2 id="rag-chat-title" className="font-semibold">会话</h2>
+              <div className="flex flex-wrap gap-2">
+                <button className="lab-button lab-rag-mobile" type="button" aria-haspopup="dialog" onClick={() => openEvidence(sourceIndex)}>查看资料</button>
+                <button className="lab-button" type="button" disabled={chatLoading} onClick={startNewChatSession}>新建会话</button>
+              </div>
             </div>
 
-            {error ? (
-              <p className="border border-red-400 bg-red-50 p-3 text-sm text-red-700">{error}</p>
+            <div ref={chatTranscript} className="mt-3 max-h-[45dvh] space-y-3 overflow-y-auto p-1" role="log" aria-label="知识库会话">
+              {chatMessages.map((message) => (
+                <article key={message.id} className={`lab-panel p-3 ${message.role === "user" ? "ml-5 lab-chat-user" : "lab-inset"}`}>
+                  <p className="text-xs lab-muted">{message.role === "user" ? "你" : "知识库助手"}</p>
+                  <p className="mt-1 whitespace-pre-wrap break-words text-sm">{message.content}</p>
+                  {answerInHistory && message.id === lastMessage?.id ? sourceButtons : null}
+                </article>
+              ))}
+              {chatResult && !answerInHistory ? (
+                <article className="lab-panel lab-inset p-3">
+                  <p className="text-xs lab-muted">知识库助手</p>
+                  <p className="mt-1 whitespace-pre-wrap break-words text-sm">{chatResult.answer}</p>
+                  {sourceButtons}
+                </article>
+              ) : null}
+              {chatMessages.length === 0 && !chatResult && !chatLoading ? (
+                <p className="text-sm lab-muted">可以从下面的示例问题开始。</p>
+              ) : null}
+              {chatLoading ? <p className="text-sm lab-warm" role="status">正在检索资料并生成回答…</p> : null}
+            </div>
+
+            {chatResult ? (
+              <details className="lab-disclosure">
+                <summary>本次运行详情</summary>
+                <div className="mt-2 space-y-1 break-words">
+                  <p>模式：{modeLabel(chatResult.mode)} · 检索：{modeLabel(chatResult.retrieval_mode)} · 阈值：{chatResult.score_threshold ?? scoreThreshold}</p>
+                  {chatResult.rewritten_question ? <p>检索问题：{chatResult.rewritten_question}</p> : null}
+                  {chatResult.graph_path?.length ? <p>{chatResult.graph_path.join(" → ")}</p> : null}
+                  {chatResult.overview ? <p>{chatResult.overview.document_count} 份文档 · {chatResult.overview.total_chunks} 个片段 · {chatResult.overview.total_char_count.toLocaleString()} 字符</p> : null}
+                </div>
+              </details>
             ) : null}
 
-            <section className="border border-zinc-950 bg-white p-5">
-              <div className="flex flex-wrap items-center justify-between gap-3">
-                <div>
-                  <p className="text-xs font-black uppercase tracking-[0.2em] text-zinc-500">
-                    Knowledge Scope
-                  </p>
-                  <h2 className="mt-2 font-black">文档库</h2>
-                </div>
-                <div className="flex flex-wrap gap-2">
-                  <span className="border border-zinc-950 bg-[#f6f3ec] px-3 py-1 text-xs font-bold">
-                    {documentTotal} docs
-                  </span>
-                  <span className="border border-zinc-950 bg-[#f6f3ec] px-3 py-1 text-xs font-bold">
-                    {totalDocumentChunks} chunks
-                  </span>
-                  {isAdminMode ? (
-                    <button
-                      type="button"
-                      onClick={handleRebuildVectorStore}
-                      disabled={rebuildLoading}
-                      className="border border-zinc-950 px-3 py-1 text-xs font-bold text-blue-700 disabled:text-zinc-400"
-                    >
-                      {rebuildLoading ? "重建中" : "重建索引"}
-                    </button>
-                  ) : null}
-                </div>
+            <form className="mt-3" onSubmit={(event) => {
+              event.preventDefault();
+              if (!chatLoading && !searchLoading && question.trim()) void handleChat();
+            }}>
+              <label className="sr-only" htmlFor="rag-question">向知识库提问</label>
+              <textarea id="rag-question" value={question} onChange={(event) => setQuestion(event.target.value)} rows={2}
+                className="w-full border px-3 py-2 text-sm" placeholder="向知识库提问" />
+              <div className="mt-2 flex flex-wrap gap-2">
+                <button type="submit" className="lab-button lab-primary" disabled={chatLoading || searchLoading || !question.trim()}>发送</button>
+                <button type="button" className="lab-button" onClick={() => setQuestion(sampleQuestion)}>填入示例问题</button>
+                <button type="button" className="lab-button" disabled={searchLoading || chatLoading || !question.trim()} onClick={async () => {
+                  await handleSearch();
+                  document.getElementById("rag-search-results")?.scrollIntoView({ block: "start" });
+                }}>{searchLoading ? "检索中…" : "只看检索"}</button>
+                <button type="button" className="lab-button" disabled={chatLoading || searchLoading} onClick={() => {
+                  setQuestion("");
+                  setSearchResult(null);
+                  setChatResult(null);
+                  setSourceIndex(0);
+                  setError("");
+                  setLatency(null);
+                }}>清空输入与结果</button>
               </div>
-
-              {documents.length > 0 ? (
-                <>
-                  <div className="mt-4 grid gap-3 md:grid-cols-2">
-                    {visibleDocuments.map((document) => (
-                      <div
-                        key={document.id}
-                        className={`border p-4 transition ${
-                          documentDetail?.document.id === document.id
-                            ? "border-blue-700 bg-blue-50"
-                            : "border-zinc-950 bg-[#f6f3ec] hover:bg-white"
-                        }`}
-                      >
-                        <div className="flex items-start justify-between gap-3">
-                          <button
-                            type="button"
-                            onClick={() => loadDocumentDetail(document.id)}
-                            className="min-w-0 flex-1 text-left"
-                          >
-                            <h3 className="truncate font-bold">{document.filename}</h3>
-                            <p className="mt-1 text-xs text-zinc-500">
-                              {document.file_type} / {document.char_count} 字符 / {document.chunk_count} chunks
-                            </p>
-                            <p className="mt-2 text-xs text-zinc-400">
-                              {new Date(document.created_at).toLocaleString()}
-                            </p>
-                            {document.summary ? (
-                              <p className="mt-3 line-clamp-3 text-xs leading-5 text-zinc-600">
-                                {document.summary}
-                              </p>
-                            ) : null}
-                            {document.tags?.length ? (
-                              <div className="mt-3 flex flex-wrap gap-1">
-                                {document.tags.map((tag) => (
-                                  <span
-                                    key={tag}
-                                    className="border border-cyan-300/30 bg-cyan-300/10 px-2 py-0.5 text-[10px] font-black text-blue-700"
-                                  >
-                                    {tag}
-                                  </span>
-                                ))}
-                              </div>
-                            ) : null}
-                          </button>
-                          {isAdminMode ? (
-                            <button
-                              type="button"
-                              onClick={() => handleDeleteDocument(document.id)}
-                              disabled={deletingDocumentId === document.id}
-                              className="border border-red-300 px-3 py-1 text-xs font-bold text-red-700 hover:bg-red-50 disabled:text-zinc-400"
-                            >
-                              {deletingDocumentId === document.id ? "删除中" : "删除"}
-                            </button>
-                          ) : null}
-                        </div>
-                      </div>
-                    ))}
-                  </div>
-
-                  <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-zinc-950 pt-4">
-                    <p className="text-xs font-bold text-zinc-500">
-                      第 {currentDocumentPage} / {totalDocumentPages} 页，每页 {documentsPerPage} 份
-                    </p>
-                    <div className="flex gap-2">
-                      <button
-                        type="button"
-                        onClick={() => refreshWorkspace(Math.max(1, currentDocumentPage - 1))}
-                        disabled={currentDocumentPage <= 1}
-                        className="border border-zinc-950 px-3 py-2 text-xs font-bold disabled:border-zinc-300 disabled:text-zinc-400"
-                      >
-                        上一页
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => refreshWorkspace(Math.min(totalDocumentPages, currentDocumentPage + 1))}
-                        disabled={currentDocumentPage >= totalDocumentPages}
-                        className="border border-zinc-950 px-3 py-2 text-xs font-bold disabled:border-zinc-300 disabled:text-zinc-400"
-                      >
-                        下一页
-                      </button>
-                    </div>
-                  </div>
-                </>
-              ) : (
-                <div className="mt-4 border border-dashed border-zinc-500 p-6 text-sm text-zinc-500">
-                  暂无文档。先上传一份 PDF、Markdown 或 TXT。
+              <details className="lab-disclosure">
+                <summary>检索设置</summary>
+                <div className="mt-2 grid gap-3 sm:grid-cols-2">
+                  <label>检索条数<input className="mt-1 w-full border px-2 py-1" type="number" min={1} max={20} value={topK} onChange={(event) => setTopK(Math.max(1, Math.min(20, Number(event.target.value) || 1)))} /></label>
+                  <label>相关度阈值 {scoreThreshold.toFixed(2)}<input className="mt-2 block w-full" type="range" min={0} max={1} step={0.01} value={scoreThreshold} onChange={(event) => setScoreThreshold(Number(event.target.value))} /></label>
                 </div>
-              )}
-            </section>
+              </details>
+            </form>
+            {error ? <p className="lab-error mt-3 border p-3 text-sm" role="alert">{error}</p> : null}
+          </section>
+
+          <aside className="lab-panel lab-rag-evidence p-4" aria-labelledby="rag-evidence-title">
+            <h2 ref={evidenceHeading} id="rag-evidence-title" tabIndex={-1} className="font-semibold">引用资料</h2>
+            {evidence}
+          </aside>
+        </div>
+
+        <dialog ref={evidenceDialog} className="lab-rag-dialog" aria-labelledby="rag-dialog-title">
+          <div className="flex items-center justify-between gap-2">
+            <h2 id="rag-dialog-title" className="font-semibold">引用资料</h2>
+            <button className="lab-button" type="button" onClick={() => evidenceDialog.current?.close()}>关闭</button>
           </div>
+          {evidence}
+        </dialog>
 
-          <div className="space-y-5">
-            <section className="border border-zinc-950 bg-white p-5">
-              <div className="flex flex-wrap items-center justify-between gap-3">
-                <div>
-                  <p className="text-xs font-black uppercase tracking-[0.2em] text-zinc-500">
-                    Primary Output
-                  </p>
-                  <h2 className="mt-2 font-black">LLM 回答</h2>
-                </div>
-                {chatResult ? (
+        <details className="lab-disclosure">
+          <summary>文档管理{isAdminMode ? " · 已输入密钥" : ""}</summary>
+          <label className="mt-3 block max-w-md">管理员密钥
+            <input type="password" autoComplete="off" value={adminApiKey} onChange={(event) => setAdminApiKey(event.target.value)} className="mt-1 w-full border px-3 py-2" placeholder="ADMIN_API_KEY" />
+          </label>
+          <div className="mt-3">
+            <section className="lab-panel p-5">
+    <div className="flex items-center justify-between">
+      <div>
+        <p className="text-xs font-black uppercase tracking-[0.2em] lab-muted">
+          Step 01
+        </p>
+        <h2 className="mt-2 font-black">添加文档</h2>
+      </div>
+      <button
+        type="button"
+        onClick={() => refreshWorkspace()}
+        className="text-sm font-bold lab-warm"
+      >
+        刷新
+      </button>
+    </div>
+    <p className="mt-3 text-sm leading-6 lab-muted">
+      上传 PDF、Markdown 或 TXT。后端会解析文本、切分 chunks，并写入 Chroma。
+    </p>
+    {isAdminMode ? (
+      <>
+        <input
+          key={uploadInputKey}
+          type="file"
+          accept=".txt,.md,.pdf"
+          multiple
+          onChange={handleFileChange}
+          className="mt-5 w-full border lab-edge lab-inset p-3 text-sm"
+        />
+        <div className="mt-4 flex flex-wrap items-center gap-3">
+          <button
+            type="button"
+            onClick={handleUpload}
+            disabled={selectedFiles.length === 0 || uploadLoading}
+            className="border lab-edge bg-zinc-950 px-5 py-3 text-sm font-bold text-white disabled:cursor-not-allowed disabled:bg-zinc-400"
+          >
+            {uploadLoading ? "上传中..." : "上传文档"}
+          </button>
+          {selectedFiles.length > 0 ? (
+            <span className="min-w-0 flex-1 truncate text-sm lab-muted">
+              已选择 {selectedFiles.length} 个文件
+            </span>
+          ) : null}
+        </div>
+      </>
+    ) : (
+      <p className="mt-5 border border-dashed lab-edge lab-inset p-4 text-sm lab-muted">
+        当前为只读模式。输入管理员密钥后可上传文档。
+      </p>
+    )}
+    {uploadProgress.length > 0 ? (
+      <div className="mt-4 grid gap-2">
+        {uploadProgress.map((item, index) => (
+          <div
+            key={`${item.filename}-${index}`}
+            className="flex items-center justify-between gap-3 border lab-edge lab-inset px-3 py-2 text-xs"
+          >
+            <span className="min-w-0 flex-1 truncate font-bold">{item.filename}</span>
+            <span
+              className={`shrink-0 font-black ${
+                item.status === "indexed"
+                  ? "text-lime-700"
+                  : item.status === "failed" || item.status === "duplicate"
+                    ? "text-red-700"
+                    : "lab-warm"
+              }`}
+            >
+              {item.status === "indexed"
+                ? "已入库"
+                : item.status === "failed"
+                  ? "失败"
+                  : item.status === "duplicate"
+                    ? "重复"
+                  : item.stage}
+            </span>
+            <div className="hidden shrink-0 gap-1 md:flex">
+              {ingestStageOrder.map((stage, stageIndex) => {
+                const activeIndex = uploadStageIndex(item);
+                const isDone = activeIndex >= stageIndex;
+                return (
                   <span
-                    className={`border px-3 py-1 text-xs font-black ${
-                      chatResult.mode === "langgraph_deepseek" || chatResult.mode === "langchain_deepseek"
-                        ? "border-lime-500 bg-lime-100 text-zinc-950"
-                        : "border-zinc-300 text-zinc-500"
+                    key={stage}
+                    className={`border px-2 py-0.5 text-[10px] font-black ${
+                      isDone
+                        ? "border-lime-500 text-lime-600"
+                        : "border-zinc-700 lab-muted"
                     }`}
                   >
-                    {modeLabel(chatResult.mode)}
+                    {ingestStageLabels[stage]}
                   </span>
-                ) : null}
-              </div>
+                );
+              })}
+            </div>
+            {item.error ? <span className="max-w-40 truncate text-red-700">{item.error}</span> : null}
+          </div>
+        ))}
+      </div>
+    ) : null}
+    {uploadMessage ? (
+      <p className="mt-4 border border-[#4c6448] bg-[#273325] p-3 text-sm text-[#d1e6ca]">
+        {uploadMessage}
+      </p>
+    ) : null}
+  </section>
+          </div>
+        </details>
 
-              {chatMessages.length > 0 ? (
-                <div className="mt-4 grid gap-3">
-                  {chatMessages.map((message) => (
-                    <article
-                      key={message.id}
-                      className={`border p-3 ${
-                        message.role === "user"
-                          ? "border-cyan-300/30 bg-black/30"
-                          : "border-lime-300/30 bg-[#f6f3ec]"
-                      }`}
-                    >
-                      <div className="flex items-center justify-between gap-3">
-                        <span className="text-xs font-black uppercase tracking-[0.18em] text-zinc-500">
-                          {message.role === "user" ? "User" : "Assistant"}
-                        </span>
-                        <span className="text-xs text-zinc-500">
-                          {new Date(message.created_at).toLocaleTimeString()}
-                        </span>
-                      </div>
-                      <p className="mt-2 line-clamp-4 whitespace-pre-wrap text-sm leading-6 text-zinc-700">
-                        {message.content}
-                      </p>
-                    </article>
-                  ))}
-                </div>
-              ) : null}
+        <div className="mt-4 grid items-start gap-4 lg:grid-cols-2">
+          <div id="rag-search-results"><section className="lab-panel p-5">
+  <div className="flex flex-wrap items-center justify-between gap-3">
+    <div>
+      <p className="text-xs font-black uppercase tracking-[0.2em] lab-muted">
+        Evidence Debugger
+      </p>
+      <h2 className="mt-2 font-black">检索结果</h2>
+    </div>
+    {searchResult ? (
+      <span className="border lab-edge lab-inset px-3 py-1 text-xs font-bold">
+        {modeLabel(searchResult.mode)} / {searchResult.results.length}
+      </span>
+    ) : null}
+  </div>
 
-              {chatResult ? (
-                <div className="mt-4 space-y-5">
-                  <p className="whitespace-pre-wrap border-l-4 border-blue-600 pl-4 leading-8 text-zinc-800">
-                    {chatResult.answer}
-                  </p>
-                  {chatResult.overview ? (
-                    <div className="grid gap-3 border border-zinc-950/20 bg-[#f6f3ec] p-4 text-sm sm:grid-cols-3">
-                      <div>
-                        <p className="text-xs font-black uppercase tracking-[0.16em] text-zinc-500">Documents</p>
-                        <p className="mt-1 text-2xl font-black text-zinc-950">
-                          {chatResult.overview.document_count}
-                        </p>
-                      </div>
-                      <div>
-                        <p className="text-xs font-black uppercase tracking-[0.16em] text-zinc-500">Chunks</p>
-                        <p className="mt-1 text-2xl font-black text-zinc-950">
-                          {chatResult.overview.total_chunks}
-                        </p>
-                      </div>
-                      <div>
-                        <p className="text-xs font-black uppercase tracking-[0.16em] text-zinc-500">Characters</p>
-                        <p className="mt-1 text-2xl font-black text-zinc-950">
-                          {chatResult.overview.total_char_count.toLocaleString()}
-                        </p>
-                      </div>
-                    </div>
-                  ) : null}
-                  {chatResult.rewritten_question && chatResult.rewritten_question !== question ? (
-                    <p className="border border-zinc-950/20 bg-[#f6f3ec] px-3 py-2 text-xs leading-5 text-zinc-500">
-                      Context Query：{chatResult.rewritten_question}
-                    </p>
-                  ) : null}
-                  <div className="grid gap-2 text-xs text-zinc-500 sm:grid-cols-3">
-                    <span>流程：{chatResult.workflow ?? "manual"}</span>
-                    <span>检索：{modeLabel(chatResult.retrieval_mode)}</span>
-                    <span>阈值：{chatResult.score_threshold?.toFixed(2) ?? scoreThreshold.toFixed(2)}</span>
-                  </div>
-                  {chatResult.graph_path?.length ? (
-                    <p className="border border-zinc-950/20 bg-[#f6f3ec] px-3 py-2 text-xs font-bold text-zinc-500">
-                      Graph Path：{chatResult.graph_path.join(" -> ")}
-                    </p>
-                  ) : null}
-                  <div>
-                    <p className="text-xs font-black uppercase tracking-[0.2em] text-zinc-500">Sources</p>
-                    <div className="mt-3 grid gap-3">
-                      {chatResult.sources.map((source, index) => (
-                        <article
-                          key={`${source.title}-${index}`}
-                          className="border border-zinc-950/20 bg-[#f6f3ec] p-4"
-                        >
-                          <div className="flex flex-wrap items-start justify-between gap-3">
-                            <h3 className="font-bold">
-                              [{index + 1}] {source.title}
-                            </h3>
-                            {typeof source.score === "number" ? (
-                              <span className="text-xs font-bold text-blue-700">
-                                {source.score.toFixed(3)}
-                              </span>
-                            ) : null}
-                          </div>
-                          <p className="mt-1 text-xs text-zinc-500">
-                            {pageLabel(source.page_start, source.page_end)}
-                            {source.section_path?.length ? ` / ${source.section_path.join(" / ")}` : ""}
-                          </p>
-                          <p className="mt-2 line-clamp-4 text-sm leading-6 text-zinc-600">
-                            {source.content}
-                          </p>
-                        </article>
-                      ))}
-                    </div>
-                  </div>
-                </div>
-              ) : (
-                <div className="mt-4 border border-dashed border-zinc-500 p-8 text-sm text-zinc-500">
-                  点击“生成回答”后，这里会展示基于知识库资料生成的回答和引用来源。
-                </div>
-              )}
-            </section>
+  {searchResult ? (
+    <div className="mt-4 space-y-3">
+      <p className="text-sm lab-muted">
+        扫描 {searchResult.total_chunks} 个 chunks，阈值 {searchResult.score_threshold.toFixed(2)}，
+        策略 {modeLabel(searchResult.retrieval_strategy)}。
+      </p>
+      {searchResult.query_terms?.length ? (
+        <div className="flex flex-wrap gap-2">
+          {searchResult.query_terms.slice(0, 12).map((term) => (
+            <span
+              key={term}
+              className="border lab-edge lab-inset px-2 py-1 text-xs font-bold lab-muted"
+            >
+              {term}
+            </span>
+          ))}
+        </div>
+      ) : null}
+      {searchResult.results.map((item, index) => (
+        <article key={item.chunk_id} className="border lab-edge lab-inset p-4">
+          <div className="flex flex-wrap items-start justify-between gap-3">
+            <div>
+              <h3 className="font-bold">
+                {String(index + 1).padStart(2, "0")} / {item.document_filename} / chunk {item.chunk_index}
+              </h3>
+              <p className="mt-1 text-xs leading-5 lab-muted">
+                score {item.score.toFixed(3)} / {strategyLabel[item.strategy] ?? item.strategy} / {item.char_count} 字符
+                {item.token_estimate ? ` / 约 ${item.token_estimate} tokens` : ""}
+                {pageLabel(item.page_start, item.page_end) ? ` / ${pageLabel(item.page_start, item.page_end)}` : ""}
+                {item.section_path?.length ? ` / ${item.section_path.join(" / ")}` : ""}
+              </p>
+              <p className="mt-1 text-xs text-zinc-400">
+                vector {item.vector_score.toFixed(3)} / lexical {item.lexical_score.toFixed(3)} / rerank{" "}
+                {item.rerank_score.toFixed(3)}
+              </p>
+            </div>
+            <div className="h-2 w-28 lab-panel">
+              <div
+                className="h-full bg-[#946340]"
+                style={{ width: `${Math.min(100, Math.max(0, item.score * 100))}%` }}
+              />
+            </div>
+          </div>
+          <p className="mt-3 line-clamp-5 text-sm leading-6 text-[var(--lab-text)]">
+            {item.content}
+          </p>
+        </article>
+      ))}
+    </div>
+  ) : (
+    <div className="mt-4 border border-dashed lab-edge p-8 text-sm lab-muted">
+      点击“只看检索”后，这里会展示相似度排名和命中文本。
+    </div>
+  )}
+</section></div>
+          <section ref={documentDetailRef} className="lab-panel p-5">
+  <div className="flex flex-wrap items-center justify-between gap-3">
+    <div>
+      <p className="text-xs font-black uppercase tracking-[0.2em] lab-muted">
+        Document Inspector
+      </p>
+      <h2 className="mt-2 font-black">文档详情</h2>
+    </div>
+    {documentDetail ? (
+      <span className="border lab-edge lab-inset px-3 py-1 text-xs font-bold">
+        {documentDetail.returned_chunk_count} chunks preview
+      </span>
+    ) : null}
+  </div>
 
-            <section className="border border-zinc-950 bg-white p-5">
-              <div className="flex flex-wrap items-center justify-between gap-3">
-                <div>
-                  <p className="text-xs font-black uppercase tracking-[0.2em] text-zinc-500">
-                    Evidence Debugger
-                  </p>
-                  <h2 className="mt-2 font-black">检索结果</h2>
-                </div>
-                {searchResult ? (
-                  <span className="border border-zinc-950 bg-[#f6f3ec] px-3 py-1 text-xs font-bold">
-                    {modeLabel(searchResult.mode)} / {searchResult.results.length}
-                  </span>
-                ) : null}
-              </div>
-
-              {searchResult ? (
-                <div className="mt-4 space-y-3">
-                  <p className="text-sm text-zinc-500">
-                    扫描 {searchResult.total_chunks} 个 chunks，阈值 {searchResult.score_threshold.toFixed(2)}，
-                    策略 {modeLabel(searchResult.retrieval_strategy)}。
-                  </p>
-                  {searchResult.query_terms?.length ? (
-                    <div className="flex flex-wrap gap-2">
-                      {searchResult.query_terms.slice(0, 12).map((term) => (
-                        <span
-                          key={term}
-                          className="border border-zinc-950/20 bg-[#f6f3ec] px-2 py-1 text-xs font-bold text-zinc-500"
-                        >
-                          {term}
-                        </span>
-                      ))}
-                    </div>
-                  ) : null}
-                  {searchResult.results.map((item, index) => (
-                    <article key={item.chunk_id} className="border border-zinc-950 bg-[#f6f3ec] p-4">
-                      <div className="flex flex-wrap items-start justify-between gap-3">
-                        <div>
-                          <h3 className="font-bold">
-                            {String(index + 1).padStart(2, "0")} / {item.document_filename} / chunk {item.chunk_index}
-                          </h3>
-                          <p className="mt-1 text-xs leading-5 text-zinc-500">
-                            score {item.score.toFixed(3)} / {strategyLabel[item.strategy] ?? item.strategy} / {item.char_count} 字符
-                            {item.token_estimate ? ` / 约 ${item.token_estimate} tokens` : ""}
-                            {pageLabel(item.page_start, item.page_end) ? ` / ${pageLabel(item.page_start, item.page_end)}` : ""}
-                            {item.section_path?.length ? ` / ${item.section_path.join(" / ")}` : ""}
-                          </p>
-                          <p className="mt-1 text-xs text-zinc-400">
-                            vector {item.vector_score.toFixed(3)} / lexical {item.lexical_score.toFixed(3)} / rerank{" "}
-                            {item.rerank_score.toFixed(3)}
-                          </p>
-                        </div>
-                        <div className="h-2 w-28 border border-zinc-950 bg-white">
-                          <div
-                            className="h-full bg-blue-600"
-                            style={{ width: `${Math.min(100, Math.max(0, item.score * 100))}%` }}
-                          />
-                        </div>
-                      </div>
-                      <p className="mt-3 line-clamp-5 text-sm leading-6 text-zinc-700">
-                        {item.content}
-                      </p>
-                    </article>
-                  ))}
-                </div>
-              ) : (
-                <div className="mt-4 border border-dashed border-zinc-500 p-8 text-sm text-zinc-500">
-                  点击“只看检索”后，这里会展示相似度排名和命中文本。
-                </div>
-              )}
-            </section>
-
-            <section className="border border-zinc-950 bg-white p-5">
-              <div className="flex flex-wrap items-center justify-between gap-3">
-                <div>
-                  <p className="text-xs font-black uppercase tracking-[0.2em] text-zinc-500">
-                    Document Inspector
-                  </p>
-                  <h2 className="mt-2 font-black">文档详情</h2>
-                </div>
-                {documentDetail ? (
-                  <span className="border border-zinc-950 bg-[#f6f3ec] px-3 py-1 text-xs font-bold">
-                    {documentDetail.returned_chunk_count} chunks preview
-                  </span>
-                ) : null}
-              </div>
-
-              {detailLoading ? (
-                <div className="mt-4 border border-dashed border-zinc-500 p-8 text-sm text-zinc-500">
-                  正在加载...
-                </div>
-              ) : documentDetail ? (
-                <div className="mt-4 space-y-5">
-                  <div className="grid gap-2 border border-zinc-950 bg-[#f6f3ec] p-4 text-sm text-zinc-600 md:grid-cols-2">
-                    <p>文件：{documentDetail.document.filename}</p>
-                    <p>类型：{documentDetail.document.file_type}</p>
-                    <p>字符数：{documentDetail.document.char_count}</p>
-                    <p>Chunks：{documentDetail.document.chunk_count}</p>
-                    <p className="md:col-span-2">
-                      Hash：{documentDetail.document.content_hash?.slice(0, 16) || "N/A"}
-                    </p>
-                  </div>
-                  <div className="border border-zinc-950 bg-[#f6f3ec] p-4">
-                    <p className="text-xs font-black uppercase tracking-[0.16em] text-zinc-500">
-                      Summary
-                    </p>
-                    <p className="mt-2 text-sm leading-7 text-zinc-600">
-                      {documentDetail.document.summary || "暂无摘要。新上传文档会在入库时自动生成摘要。"}
-                    </p>
-                    <div className="mt-4">
-                      <label className="text-xs font-black uppercase tracking-[0.16em] text-zinc-500">
-                        Tags
-                        <input
-                          value={tagDraft}
-                          onChange={(event) => setTagDraft(event.target.value)}
-                          placeholder="简历, 项目文档, 面试资料"
-                          className="mt-2 w-full border border-zinc-950 bg-black/30 px-3 py-2 text-sm"
-                        />
-                      </label>
-                      <div className="mt-3 flex flex-wrap gap-2">
-                        {suggestedDocumentTags.map((tag) => (
-                          <button
-                            key={tag}
-                            type="button"
-                            onClick={() => {
-                              const nextTags = Array.from(new Set([...parseTagInput(tagDraft), tag]));
-                              setTagDraft(nextTags.join(", "));
-                            }}
-                            className="border border-cyan-300/30 px-3 py-1 text-xs font-bold text-blue-700"
-                          >
-                            {tag}
-                          </button>
-                        ))}
-                        {isAdminMode ? (
-                          <button
-                            type="button"
-                            onClick={() =>
-                              handleUpdateDocumentTags(documentDetail.document.id, parseTagInput(tagDraft))
-                            }
-                            disabled={tagSaving}
-                            className="border border-lime-400 bg-lime-100 px-3 py-1 text-xs font-black text-zinc-950 disabled:opacity-50"
-                          >
-                            {tagSaving ? "保存中..." : "保存标签"}
-                          </button>
-                        ) : null}
-                      </div>
-                    </div>
-                  </div>
-                  <pre className="max-h-56 overflow-auto whitespace-pre-wrap border border-zinc-950 bg-zinc-950 p-4 text-sm leading-6 text-zinc-100">
-                    {documentDetail.text_preview || "暂无可预览文本。"}
-                  </pre>
-                  <div className="grid gap-3">
-                    {documentDetail.chunks.map((chunk) => (
-                      <article key={chunk.id} className="border border-zinc-950 bg-[#f6f3ec] p-4">
-                        <h3 className="font-bold">
-                          Chunk {chunk.index}
-                          {chunk.title ? ` / ${chunk.title}` : ""}
-                        </h3>
-                        <p className="mt-1 text-xs leading-5 text-zinc-500">
-                          {strategyLabel[chunk.strategy] ?? chunk.strategy} / {chunk.char_count} 字符
-                          {chunk.token_estimate ? ` / 约 ${chunk.token_estimate} tokens` : ""}
-                          {pageLabel(chunk.page_start, chunk.page_end) ? ` / ${pageLabel(chunk.page_start, chunk.page_end)}` : ""}
-                          {chunk.section_path?.length ? ` / ${chunk.section_path.join(" / ")}` : ""}
-                        </p>
-                        <p className="mt-3 line-clamp-5 text-sm leading-6 text-zinc-700">
-                          {chunk.content}
-                        </p>
-                        {chunk.overlap_previous || chunk.overlap_next ? (
-                          <div className="mt-3 grid gap-2 border-t border-zinc-950/20 pt-3 text-xs leading-5 text-zinc-500">
-                            {chunk.overlap_previous ? <p>上文 overlap：{chunk.overlap_previous}</p> : null}
-                            {chunk.overlap_next ? <p>下文 overlap：{chunk.overlap_next}</p> : null}
-                          </div>
-                        ) : null}
-                      </article>
-                    ))}
-                  </div>
-                </div>
-              ) : (
-                <div className="mt-4 border border-dashed border-zinc-500 p-8 text-sm text-zinc-500">
-                  点击左侧文档后，这里会展示解析文本、chunk metadata 和 overlap。
-                </div>
-              )}
-            </section>
+  {detailLoading ? (
+    <div className="mt-4 border border-dashed lab-edge p-8 text-sm lab-muted">
+      正在加载...
+    </div>
+  ) : documentDetail ? (
+    <div className="mt-4 space-y-5">
+      <div className="grid gap-2 border lab-edge lab-inset p-4 text-sm lab-muted md:grid-cols-2">
+        <p>文件：{documentDetail.document.filename}</p>
+        <p>类型：{documentDetail.document.file_type}</p>
+        <p>字符数：{documentDetail.document.char_count}</p>
+        <p>Chunks：{documentDetail.document.chunk_count}</p>
+        <p className="md:col-span-2">
+          Hash：{documentDetail.document.content_hash?.slice(0, 16) || "N/A"}
+        </p>
+      </div>
+      <div className="border lab-edge lab-inset p-4">
+        <p className="text-xs font-black uppercase tracking-[0.16em] lab-muted">
+          Summary
+        </p>
+        <p className="mt-2 text-sm leading-7 lab-muted">
+          {documentDetail.document.summary || "暂无摘要。新上传文档会在入库时自动生成摘要。"}
+        </p>
+        <div className="mt-4">
+          <label className="text-xs font-black uppercase tracking-[0.16em] lab-muted">
+            Tags
+            <input
+              value={tagDraft}
+              onChange={(event) => setTagDraft(event.target.value)}
+              placeholder="简历, 项目文档, 面试资料"
+              className="mt-2 w-full border lab-edge lab-inset px-3 py-2 text-sm"
+            />
+          </label>
+          <div className="mt-3 flex flex-wrap gap-2">
+            {suggestedDocumentTags.map((tag) => (
+              <button
+                key={tag}
+                type="button"
+                onClick={() => {
+                  const nextTags = Array.from(new Set([...parseTagInput(tagDraft), tag]));
+                  setTagDraft(nextTags.join(", "));
+                }}
+                className="border lab-edge px-3 py-1 text-xs font-bold lab-warm"
+              >
+                {tag}
+              </button>
+            ))}
+            {isAdminMode ? (
+              <button
+                type="button"
+                onClick={() =>
+                  handleUpdateDocumentTags(documentDetail.document.id, parseTagInput(tagDraft))
+                }
+                disabled={tagSaving}
+                className="border border-[#4c6448] bg-[#273325] px-3 py-1 text-xs font-black text-[#d1e6ca] disabled:opacity-50"
+              >
+                {tagSaving ? "保存中..." : "保存标签"}
+              </button>
+            ) : null}
           </div>
         </div>
-      </section>
+      </div>
+      <pre className="max-h-56 overflow-auto whitespace-pre-wrap border lab-edge bg-zinc-950 p-4 text-sm leading-6 text-zinc-100">
+        {documentDetail.text_preview || "暂无可预览文本。"}
+      </pre>
+      <div className="grid gap-3">
+        {documentDetail.chunks.map((chunk) => (
+          <article key={chunk.id} className="border lab-edge lab-inset p-4">
+            <h3 className="font-bold">
+              Chunk {chunk.index}
+              {chunk.title ? ` / ${chunk.title}` : ""}
+            </h3>
+            <p className="mt-1 text-xs leading-5 lab-muted">
+              {strategyLabel[chunk.strategy] ?? chunk.strategy} / {chunk.char_count} 字符
+              {chunk.token_estimate ? ` / 约 ${chunk.token_estimate} tokens` : ""}
+              {pageLabel(chunk.page_start, chunk.page_end) ? ` / ${pageLabel(chunk.page_start, chunk.page_end)}` : ""}
+              {chunk.section_path?.length ? ` / ${chunk.section_path.join(" / ")}` : ""}
+            </p>
+            <p className="mt-3 line-clamp-5 text-sm leading-6 text-[var(--lab-text)]">
+              {chunk.content}
+            </p>
+            {chunk.overlap_previous || chunk.overlap_next ? (
+              <div className="mt-3 grid gap-2 border-t lab-edge pt-3 text-xs leading-5 lab-muted">
+                {chunk.overlap_previous ? <p>上文 overlap：{chunk.overlap_previous}</p> : null}
+                {chunk.overlap_next ? <p>下文 overlap：{chunk.overlap_next}</p> : null}
+              </div>
+            ) : null}
+          </article>
+        ))}
+      </div>
+    </div>
+  ) : (
+    <div className="mt-4 border border-dashed lab-edge p-8 text-sm lab-muted">
+      点击左侧文档后，这里会展示解析文本、chunk metadata 和 overlap。
+    </div>
+  )}
+</section>
+        </div>
+      </div>
     </main>
   );
 }

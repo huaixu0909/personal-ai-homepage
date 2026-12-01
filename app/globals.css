@@ -96,25 +96,25 @@ pre {
   overflow: hidden;
 }
 
-main:not(.lab-product-theme):not(.project-detail-theme) article,
-main:not(.lab-product-theme):not(.project-detail-theme) .inline-flex.border,
-main:not(.lab-product-theme):not(.project-detail-theme) [class*="bg-black/30"],
-main:not(.lab-product-theme):not(.project-detail-theme) [class*="bg-black/35"],
-main:not(.lab-product-theme):not(.project-detail-theme) [class*="bg-white/5"],
-main:not(.lab-product-theme):not(.project-detail-theme) [class*="bg-cyan-300/10"],
-main:not(.lab-product-theme):not(.project-detail-theme) [class*="bg-[#08111b]/88"] {
+main:not(.lab-product-theme):not(.project-detail-theme):not(.lab-surface) article,
+main:not(.lab-product-theme):not(.project-detail-theme):not(.lab-surface) .inline-flex.border,
+main:not(.lab-product-theme):not(.project-detail-theme):not(.lab-surface) [class*="bg-black/30"],
+main:not(.lab-product-theme):not(.project-detail-theme):not(.lab-surface) [class*="bg-black/35"],
+main:not(.lab-product-theme):not(.project-detail-theme):not(.lab-surface) [class*="bg-white/5"],
+main:not(.lab-product-theme):not(.project-detail-theme):not(.lab-surface) [class*="bg-cyan-300/10"],
+main:not(.lab-product-theme):not(.project-detail-theme):not(.lab-surface) [class*="bg-[#08111b]/88"] {
   border-radius: var(--radius-panel);
   overflow: hidden;
 }
 
-main:not(.lab-product-theme):not(.project-detail-theme) a.border,
-main:not(.lab-product-theme):not(.project-detail-theme) span.border,
-main:not(.lab-product-theme):not(.project-detail-theme) [class*="bg-cyan-300"].px-2 {
+main:not(.lab-product-theme):not(.project-detail-theme):not(.lab-surface) a.border,
+main:not(.lab-product-theme):not(.project-detail-theme):not(.lab-surface) span.border,
+main:not(.lab-product-theme):not(.project-detail-theme):not(.lab-surface) [class*="bg-cyan-300"].px-2 {
   border-radius: var(--radius-pill);
 }
 
-main:not(.lab-product-theme):not(.project-detail-theme) article,
-main:not(.lab-product-theme):not(.project-detail-theme) [class*="bg-[#08111b]/88"] {
+main:not(.lab-product-theme):not(.project-detail-theme):not(.lab-surface) article,
+main:not(.lab-product-theme):not(.project-detail-theme):not(.lab-surface) [class*="bg-[#08111b]/88"] {
   box-shadow: var(--shadow-glow-cyan);
 }
 

@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import "./globals.css";
+import "./lab.css";
 
 export const metadata: Metadata = {
   title: "曾见云霞满天 AI Lab",
