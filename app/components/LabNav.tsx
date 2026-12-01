@@ -7,7 +7,7 @@ const links = [
   { id: "yunxia", label: "云霞 Agent", href: "/products/yunxia-agent" },
 ] as const;
 
-export default function LabNav({ active }: { active: (typeof links)[number]["id"] }) {
+export default function LabNav({ active }: { active?: (typeof links)[number]["id"] }) {
   return (
     <header className="lab-nav">
       <div className="lab-width">

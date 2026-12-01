@@ -1,0 +1,30 @@
+.project-path { display: flex; gap: .6rem; padding-top: 1.5rem; color: var(--lab-muted); font-size: .85rem; }
+.project-path a:hover { color: var(--lab-gold); text-decoration: underline; }
+.project-intro { display: grid; grid-template-columns: 1.1fr 1fr; gap: clamp(2rem, 6vw, 6rem); align-items: center; padding-block: 2.5rem 3.5rem; }
+.project-intro h1 { color: var(--lab-gold); font: 700 clamp(2.65rem, 5.5vw, 4.8rem)/1.16 var(--lab-serif); margin-block: .65rem 1rem; }
+.project-lead { max-width: 34em; color: var(--lab-muted); line-height: 1.85; }
+.project-sample { min-width: 0; padding: clamp(1.2rem, 3vw, 2rem); border: 1px solid var(--lab-line); border-top: 3px solid #aa805f; border-radius: .55rem; background: linear-gradient(135deg, #302820, var(--lab-panel) 65%); }
+.project-sample figcaption { color: var(--lab-accent); font-size: .8rem; margin-bottom: .9rem; }
+.project-sample h2 { font: 700 1.45rem/1.45 var(--lab-serif); margin-bottom: .4rem; }
+.project-sample blockquote { margin-top: 1rem; padding-left: .85rem; border-left: 2px solid #a5805d; color: var(--lab-muted); }
+.project-sample cite, .project-sample dt { display: block; color: var(--lab-gold); font-size: .8rem; font-style: normal; }
+.project-sample dl > div + div { margin-top: .55rem; }
+.project-review { border-top: 1px solid var(--lab-line); margin-top: .9rem; padding-top: .8rem; color: var(--lab-muted); }
+.project-section { border-top: 1px solid var(--lab-line); padding-block: 2.3rem 2.7rem; }
+.project-section h2 { font: 700 clamp(1.5rem, 3vw, 2.1rem)/1.4 var(--lab-serif); }
+.project-steps { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1.4rem; margin-top: 1.3rem; counter-reset: step; }
+.project-steps li { counter-increment: step; border-top: 1px solid #735a43; padding-top: .9rem; }
+.project-steps h3 { font-weight: 650; font-size: 1.05rem; }
+.project-steps h3::before { content: counter(step, decimal-leading-zero); margin-right: .65rem; color: var(--lab-accent); font: .85rem var(--font-code); }
+.project-steps p, .project-notes p { color: var(--lab-muted); margin-top: .4rem; }
+.project-notes { display: grid; grid-template-columns: 1fr 2fr; gap: 1.5rem; }
+.project-notes details { border-bottom: 1px solid var(--lab-line); padding-block: .8rem; min-width: 0; }
+.project-notes details:first-child { border-top: 1px solid var(--lab-line); }
+.project-notes summary { color: var(--lab-gold); }
+.project-notes summary:hover { color: var(--lab-text); }
+.project-notes code { font-size: .84rem; overflow-wrap: anywhere; }
+@media (max-width: 48rem) {
+  .project-intro, .project-steps, .project-notes { grid-template-columns: minmax(0, 1fr); }
+  .project-intro { padding-block: 1.6rem 2rem; gap: 1.5rem; }
+  .project-steps { gap: 1rem; }
+}
