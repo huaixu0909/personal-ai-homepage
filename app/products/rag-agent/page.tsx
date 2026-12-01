@@ -46,6 +46,8 @@ export default function RagAgentProductPage() {
   const [documentTotalPages, setDocumentTotalPages] = useState(1);
   const [totalDocumentChunks, setTotalDocumentChunks] = useState(0);
   const [documentDetail, setDocumentDetail] = useState<DocumentDetail | null>(null);
+  const [selectedDocument, setSelectedDocument] = useState<DocumentRecord | null>(null);
+  const detailRequest = useRef<symbol | null>(null);
   const [vectorStoreStatus, setVectorStoreStatus] = useState<VectorStoreStatus | null>(null);
   const [selectedFiles, setSelectedFiles] = useState<File[]>([]);
   const [uploadInputKey, setUploadInputKey] = useState(0);
@@ -96,22 +98,26 @@ export default function RagAgentProductPage() {
     await loadVectorStoreStatus();
   }, [documentPage, loadDocuments, loadVectorStoreStatus]);
 
-  const loadDocumentDetail = async (documentId: string) => {
+  const loadDocumentDetail = async (document: DocumentRecord) => {
+    const request = Symbol();
+    detailRequest.current = request;
+    setSelectedDocument(document);
+    setDocumentDetail(null);
     setDetailLoading(true);
     setError("");
 
     try {
-      const response = await fetch(`${apiBaseUrl}/api/documents/${documentId}`);
+      const response = await fetch(`${apiBaseUrl}/api/documents/${document.id}`);
       if (!response.ok) throw new Error(`文档详情加载失败：${response.status}`);
       const data = (await response.json()) as DocumentDetail;
+      if (detailRequest.current !== request) return;
       setDocumentDetail(data);
       setTagDraft(data.document.tags?.join(", ") ?? "");
-      setApiOnline(true);
     } catch (detailError) {
-      setApiOnline(false);
+      if (detailRequest.current !== request) return;
       setError(detailError instanceof Error ? detailError.message : "无法加载文档详情。");
     } finally {
-      setDetailLoading(false);
+      if (detailRequest.current === request) setDetailLoading(false);
     }
   };
 
@@ -213,7 +219,7 @@ export default function RagAgentProductPage() {
 
       const firstDocument = result.items.find((item) => item.document)?.document;
       if (firstDocument) {
-        await loadDocumentDetail(firstDocument.id);
+        await loadDocumentDetail(firstDocument);
       }
     } catch (uploadError) {
       setApiOnline(false);
@@ -258,7 +264,10 @@ export default function RagAgentProductPage() {
         throw new Error(detail?.detail ?? `删除失败：${response.status}`);
       }
 
-      if (documentDetail?.document.id === documentId) {
+      if (selectedDocument?.id === documentId) {
+        detailRequest.current = null;
+        setDetailLoading(false);
+        setSelectedDocument(null);
         setDocumentDetail(null);
         setTagDraft("");
       }
@@ -492,16 +501,17 @@ export default function RagAgentProductPage() {
             <p className="mt-1 text-xs lab-muted">{documentTotal} 份文档 · {totalDocumentChunks} 个片段</p>
             {documents.length ? (
               <>
-                <ul className="mt-3 space-y-2">
+                <ul className="lab-file-list mt-3">
                   {documents.map((document) => (
-                    <li key={document.id} className="lab-panel lab-inset p-2.5" data-selected={documentDetail?.document.id === document.id}>
-                      <button type="button" className="w-full text-left" onClick={() => {
-                        void loadDocumentDetail(document.id);
+                    <li key={document.id} data-selected={selectedDocument?.id === document.id}>
+                      <button type="button" className="lab-file-row" title={document.filename} aria-controls="rag-document-detail" onClick={() => {
+                        void loadDocumentDetail(document);
                         documentDetailRef.current?.scrollIntoView({ block: "start" });
                       }}>
-                        <span className="block break-all text-sm font-semibold">{document.filename}</span>
-                        <span className="mt-0.5 block text-xs lab-muted">{document.file_type} · {document.chunk_count} 片段</span>
-                        {document.summary ? <span className="mt-1 block line-clamp-2 text-xs lab-muted">{document.summary}</span> : null}
+                        <span className="lab-file-type">{document.file_type.replace(/^\./, "").toUpperCase()}</span>
+                        <span className="min-w-0"><span className="block truncate text-sm font-semibold">{document.filename}</span>
+                          <span className="block text-xs lab-muted">{document.chunk_count} 个片段</span>
+                        </span>
                       </button>
                       {isAdminMode ? (
                         <button type="button" className="mt-2 text-xs text-[#ffc0b8] underline" disabled={deletingDocumentId === document.id} onClick={() => handleDeleteDocument(document.id)}>
@@ -794,7 +804,7 @@ export default function RagAgentProductPage() {
     </div>
   )}
 </section></div>
-          <section ref={documentDetailRef} className="lab-panel p-5">
+          <section id="rag-document-detail" ref={documentDetailRef} className="lab-panel p-5">
   <div className="flex flex-wrap items-center justify-between gap-3">
     <div>
       <p className="text-xs font-black uppercase tracking-[0.2em] lab-muted">
@@ -809,9 +819,11 @@ export default function RagAgentProductPage() {
     ) : null}
   </div>
 
-  {detailLoading ? (
-    <div className="mt-4 border border-dashed lab-edge p-8 text-sm lab-muted">
-      正在加载...
+  {selectedDocument && !documentDetail ? (
+    <div className="mt-4 space-y-2 text-sm">
+      <p className="break-all font-semibold">{selectedDocument.filename}</p>
+      <p className="break-words lab-muted">{selectedDocument.summary || "暂无摘要。"}</p>
+      <p className="text-xs lab-muted" role="status">{detailLoading ? "正在加载原文片段…" : "原文片段暂时无法读取。"}</p>
     </div>
   ) : documentDetail ? (
     <div className="mt-4 space-y-5">

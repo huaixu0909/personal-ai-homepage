@@ -18,6 +18,7 @@ RUN npm run build
 FROM node:22-alpine AS runner
 WORKDIR /app
 ENV NODE_ENV=production
+ENV YUNXIA_INTERNAL_API_URL=http://yunxia-agent:8000
 ENV PORT=3000
 COPY --from=builder /app/public ./public
 COPY --from=builder /app/content ./content

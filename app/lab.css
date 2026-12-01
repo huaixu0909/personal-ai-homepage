@@ -138,7 +138,11 @@
 .lab-rag-layout { display: grid; grid-template-columns: minmax(0, 14rem) minmax(0, 1fr) minmax(0, 20rem); align-items: start; gap: .75rem; }
 .lab-rag-docs, .lab-rag-chat, .lab-rag-evidence { min-width: 0; }
 .lab-rag-evidence { position: sticky; top: .75rem; max-height: calc(100dvh - 1.5rem); overflow-y: auto; }
-.lab-rag-docs li:hover, .lab-rag-docs li[data-selected="true"] { border-color: #a87a56; }
+.lab-file-list { border-top: 1px solid var(--lab-line); }
+.lab-file-list li { border-bottom: 1px solid var(--lab-line); padding-block: .22rem; }
+.lab-file-row { display: grid; grid-template-columns: 2.2rem minmax(0, 1fr); gap: .6rem; align-items: center; width: 100%; padding: .5rem .25rem; text-align: left; border-radius: .35rem; }
+.lab-file-row:hover, .lab-file-list li[data-selected="true"] .lab-file-row { background: var(--lab-raised); }
+.lab-file-type { padding: .42rem .1rem; border: 1px solid #72563e; border-radius: .25rem; color: var(--lab-gold); text-align: center; font: .69rem var(--font-code); }
 .lab-chat-user { background: #34281f; border-color: #594334; }
 .lab-rag-dialog { width: min(100%, 38rem); max-height: 80dvh; margin: auto auto 0; padding: .85rem; background: var(--lab-panel); color: var(--lab-text); border: 1px solid var(--lab-line); border-radius: .7rem .7rem 0 0; }
 .lab-rag-dialog::backdrop { background: #0c0a08a8; }

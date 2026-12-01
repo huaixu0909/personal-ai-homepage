@@ -40,8 +40,9 @@ const sampleMessages = [
 ];
 
 export default function YunxiaAgentProductPage() {
-  const [apiOnline, setApiOnline] = useState<boolean | null>(null);
-  const [health, setHealth] = useState<HealthResponse | null>(null);
+  const [health, setHealth] = useState<HealthResponse | null>();
+  const [healthError, setHealthError] = useState("");
+  const statusRequest = useRef<symbol | null>(null);
   const [knowledgeStats, setKnowledgeStats] = useState<KnowledgeStatsResponse | null>(null);
   const [message, setMessage] = useState("");
   const [userId, setUserId] = useState("demo-user");
@@ -53,30 +54,38 @@ export default function YunxiaAgentProductPage() {
 
   useEffect(() => {
     void loadStatus();
+    return () => { statusRequest.current = null; };
   }, []);
 
   useEffect(() => {
     if (transcript.current) transcript.current.scrollTop = transcript.current.scrollHeight;
   }, [turns, loading]);
 
-  async function loadStatus() {
-    try {
-      const [healthResponse, statsResponse] = await Promise.all([
-        fetch(`${yunxiaAgentApiBaseUrl}/health`, { cache: "no-store" }),
-        fetch(`${yunxiaAgentApiBaseUrl}/knowledge/stats`, { cache: "no-store" }),
-      ]);
-      setApiOnline(healthResponse.ok);
-      if (healthResponse.ok) {
-        setHealth((await healthResponse.json()) as HealthResponse);
+  function loadStatus() {
+    const request = Symbol();
+    statusRequest.current = request;
+    const options = { cache: "no-store", signal: AbortSignal.timeout(10000) } as const;
+    void fetch(`${yunxiaAgentApiBaseUrl}/health`, options).then(async response => {
+      if (!response.ok) throw new Error(`健康检查返回 HTTP ${response.status}`);
+      if (!response.headers.get("content-type")?.includes("application/json")) throw new Error("健康检查未返回 JSON");
+      const data: HealthResponse = await response.json();
+      if (data?.status !== "ok") throw new Error("服务尚未就绪");
+      if (request === statusRequest.current) {
+        setHealth(data);
+        setHealthError("");
       }
-      if (statsResponse.ok) {
-        setKnowledgeStats((await statsResponse.json()) as KnowledgeStatsResponse);
+    }).catch((cause: unknown) => {
+      if (request === statusRequest.current) {
+        setHealth(null);
+        setHealthError(cause instanceof Error ? cause.message : "无法读取健康状态");
       }
-    } catch {
-      setApiOnline(false);
-      setHealth(null);
-      setKnowledgeStats(null);
-    }
+    });
+    void fetch(`${yunxiaAgentApiBaseUrl}/knowledge/stats`, options).then(async response => {
+      const data = response.ok ? await response.json() : null;
+      if (request === statusRequest.current) setKnowledgeStats(typeof data?.total_chunks === "number" ? data : null);
+    }).catch(() => {
+      if (request === statusRequest.current) setKnowledgeStats(null);
+    });
   }
 
   async function sendMessage(event: FormEvent<HTMLFormElement>) {
@@ -102,13 +111,11 @@ export default function YunxiaAgentProductPage() {
       setTurns((previous) => [...previous, { question, result: data }]);
       setMessage("");
       setConvId(data.conv_id);
-      setApiOnline(true);
-      await loadStatus();
     } catch (chatError) {
-      setApiOnline(false);
       setError(chatError instanceof Error ? chatError.message : "无法连接 Yunxia Agent 后端。");
     } finally {
       setLoading(false);
+      loadStatus();
     }
   }
 
@@ -125,8 +132,8 @@ export default function YunxiaAgentProductPage() {
             <p>和客服 Agent 对话，看看请求由谁处理。</p>
           </div>
           <div className="flex flex-wrap items-center gap-2 text-sm">
-            <span className="lab-status" data-status={apiOnline === null ? "checking" : apiOnline ? "online" : "offline"}>
-              {apiOnline === null ? "检查连接" : apiOnline ? "API 在线" : "API 离线"}
+            <span className="lab-status" role="status" title={healthError || undefined} data-status={health === undefined ? "checking" : health ? "online" : "offline"}>
+              {health === undefined ? "检查连接" : health ? "API 在线" : "API 无法连接"}
             </span>
             <a href={`${yunxiaAgentApiBaseUrl}/docs`}>API 文档</a>
           </div>
@@ -235,6 +242,7 @@ export default function YunxiaAgentProductPage() {
                   }} placeholder="自动创建" className="mt-1 w-full border px-3 py-2" />
                 </label>
                 <p className="break-all lab-muted">{yunxiaAgentApiBaseUrl}</p>
+                {healthError && <p className="text-sm lab-warm">{healthError}</p>}
                 <p className="lab-muted">知识片段 {knowledgeStats?.total_chunks ?? "—"} · Agent {health ? agentRows.length : "—"}</p>
                 <button type="button" className="lab-button" onClick={loadStatus}>刷新状态</button>
                 {agentRows.map(([name, stats]) => (

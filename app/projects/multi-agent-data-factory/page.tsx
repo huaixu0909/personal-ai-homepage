@@ -5,6 +5,7 @@ export const metadata = { title: "多 Agent 数据工厂 · 曾见云霞满天 A
 export default function MultiAgentDataFactoryProjectPage() {
   return (
     <ProjectDetail title="多 Agent 数据工厂" version="v1.8" repository="multi-agent-data-factory" workbench="/products/multi-agent-data-factory"
+      heading={<>多 Agent<br />数据工厂</>}
       description="给两位角色同一个难题，看他们怎样把话说清楚。生成的对话还要经过审核、去重和筛选，才值得放进下一版训练集。"
       workflow="一段对话怎样成为训练样本"
       steps={[

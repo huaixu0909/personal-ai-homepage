@@ -5,6 +5,7 @@ import "./projects.css";
 
 type ProjectProps = {
   title: string;
+  heading?: ReactNode;
   version: string;
   description: string;
   workbench: string;
@@ -16,7 +17,7 @@ type ProjectProps = {
 };
 
 export default function ProjectDetail({
-  title, version, description, workbench, repository, sample, workflow, steps, children,
+  title, heading, version, description, workbench, repository, sample, workflow, steps, children,
 }: ProjectProps) {
   return (
     <main className="lab-surface project-sheet">
@@ -29,7 +30,7 @@ export default function ProjectDetail({
         <header className="project-intro">
           <div>
             <p className="lab-kicker">{repository} · {version}</p>
-            <h1>{title}</h1>
+            <h1>{heading ?? title}</h1>
             <p className="project-lead">{description}</p>
             <div className="lab-actions">
               <Link className="lab-button lab-primary" href={workbench}>打开工作台 <span aria-hidden="true">↗</span></Link>
